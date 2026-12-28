@@ -111,10 +111,10 @@ def scatter(F,N,seen,W):
         return np.c_[x,h,z][~kill]
     A=pick(150000,150,1050,5.2); B=pick(90000,1050,1900,7.5); C=pick(120000,1900,4200,13.)
     # what grows and lies under and between the trees: bushes at the wood's edge and in drifts over the meadows, tufts and stones toward the shore
-    n=300000; a=rng.random(n)*math.tau; r=np.sqrt(rng.random(n)*(900.**2-150.**2)+150.**2); x=np.cos(a)*r; z=np.sin(a)*r; e=3.; h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); f=forest(h,ny,x,z)
+    n=640000; a=rng.random(n)*math.tau; r=np.sqrt(rng.random(n)*(900.**2-150.**2)+150.**2); x=np.cos(a)*r; z=np.sin(a)*r; e=3.; h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); f=forest(h,ny,x,z)
     p=.06+.75*ss(.02,.35,f)*(1-ss(.55,.95,f))+.62*ss(.08,.42,fbm(x/34,z/34,3,71))+.45*np.exp(-((h-2.6)/1.8)**2); k=np.clip(((x-183)*79-(z+30)*16)/6497.,0,1); ok=(rng.random(n)<p*ss(.50,.66,ny))&(h>1.1)&(h<520)&(samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3)&(np.hypot(x-183-79*k,z+30+16*k)>4.6)&~((np.abs(x-45)<5)&(z>640)&(z<700)); x,z,h=x[ok],z[ok],h[ok]
     from scipy.spatial import cKDTree; kill=np.zeros(len(x),bool)
-    for i,j in cKDTree(np.c_[x,z]).query_pairs(2.3):
+    for i,j in cKDTree(np.c_[x,z]).query_pairs(1.7):
         if not kill[i]: kill[j]=True
     return A,B,C,np.c_[x,h,z][~kill]
 def shade(A,N,OUT):
