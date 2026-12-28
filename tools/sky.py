@@ -30,7 +30,7 @@ def dA(x,y,z,o):
     if cov<=0: return 0.
     top=.35+.65*min(1.,cov); 
     if h>top: return 0.
-    b=fb(u/520.,y/360.,v/430.,o); return max(0.,min(1.,cov)*min(1.,h*5.)*(1-(h/top)**2)*1.15+(b-.62)*1.55)*.0052
+    b=fb(u/620.,y/380.,v/520.,o+2); return min(1.,max(0.,min(1.,cov)*min(1.,h*5.)*(1-(h/top)**2)*1.15+(b-.63)*2.3)*1.9)*.0066
 @nb.njit(fastmath=True)
 def dB(x,y,z,o):
     h=(y-1500.)/420.
@@ -41,7 +41,7 @@ def dB(x,y,z,o):
     if cov<=0: return 0.
     top=.3+.7*min(1.,cov)
     if h>top: return 0.
-    b=fb(u/1500.,y/330.,v/900.,o); return max(0.,min(1.,cov)*min(1.,h*6.)*(1-(h/top)**2)+(b-.60)*1.0)*.0045
+    b=fb(u/1500.,y/330.,v/900.,o+2); return min(1.,max(0.,min(1.,cov)*min(1.,h*6.)*(1-(h/top)**2)+(b-.60)*1.6)*1.6)*.0052
 @nb.njit(fastmath=True)
 def march(dx,dy,dz,S,B0,B1,deck,jt,g):
     t0=B0/dy; t1=min(B1/dy,70000.)

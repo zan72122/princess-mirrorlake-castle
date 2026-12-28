@@ -12,8 +12,8 @@ void grain(vec2 p,float sc,float k,out vec3 c,out vec2 n){ vec2 a=p/sc, b=p/(sc*
 { vec2 xz=vWP.xz, q=abs(xz); float D=length(vWP-cameraPosition), kn=smoothstep(1480.,1400.,max(q.x,q.y)); vec3 nf=texture2D(tFarN,(xz-vec2(-12000.,-16000.))/24000.).xyz*2.-1.; if(kn>0.) nf=mix(nf,texture2D(tNearN,(xz+1500.)/3000.).xyz*2.-1.,kn); vec3 N=normalize(nf); vec4 mp=landMap(xz);
   float y=vWP.y, l=log2(max(D,14.)/14.), fl=floor(l), k=l-fl, sc=1.6*exp2(fl);                                                             // grain keeps its size on screen: no tiling far away, no blur near by
   vec3 ca,cb; vec2 na,nb; vec2 pv=abs(N.x)>abs(N.z)?vec2(vWP.z,y):vec2(vWP.x,y); float steep=smoothstep(.80,.55,N.y); grain(xz,sc,k,ca,na); grain(pv,sc,k,cb,nb); vec3 rc=mix(ca,cb,steep); vec2 rn=mix(na,nb,steep);
-  float f1=fbm2(xz*.0031), f2=fbm2(xz*.021+f1*3.), f3=fbm2(xz*.0009+4.), lum=dot(rc,vec3(.33))/.36; 
-  vec3 T1=normalize(cross(N,vec3(0.,0.,1.))), B1=cross(T1,N); float amp=mix(.35,.95,steep)*(1.-smoothstep(3000.,9000.,D)*.7); vec3 Nd=normalize(N+(T1*rn.x+B1*rn.y)*amp*.8);
+  float f1=fbm2(xz*.0031), f2=fbm2(xz*.021+f1*3.), f3=fbm2(xz*.0009+4.), lum=dot(rc,vec3(.33))/.36; float dl=smoothstep(140.,700.,D); lum=mix(lum,.86+.34*(f2-.45)+.30*(fbm2(xz*.06+f1*4.)-.5),dl*steep*.85+dl*.35); 
+  vec3 T1=normalize(cross(N,vec3(0.,0.,1.))), B1=cross(T1,N); float amp=mix(.35,.95,steep)*(1.-smoothstep(3000.,9000.,D)*.7)*(1.-.75*dl*steep); vec3 Nd=normalize(N+(T1*rn.x+B1*rn.y)*amp*.8);
   vec3 bed=mix(vec3(.205,.185,.180),vec3(.285,.235,.205),smoothstep(.35,.70,fbm2(vec2(y*.011+f1*2.5,f3*2.)))); vec3 rock=bed*(.45+.62*lum)*(.80+.45*f2); rock=mix(rock,rock*vec3(.86,.92,1.02),smoothstep(700.,1600.,y));
   vec3 grass=mix(vec3(.052,.074,.024),mix(vec3(.105,.108,.036),vec3(.150,.112,.050),smoothstep(.45,.75,f1)),smoothstep(.35,.72,f2+.25*(f1-.5)))*(.62+.55*lum); vec3 scree=vec3(.27,.245,.225)*(.5+.6*lum); float al=smoothstep(1000.,1450.,y+260.*(f1-.5));
   float turf=smoothstep(.52,.70,Nd.y+.18*(f2-.5))*(1.-al), mead=smoothstep(.60,.76,N.y+.30*(f2-.45)); vec3 c=mix(rock,mix(scree,grass,mix(mead,1.,smoothstep(420.,240.,y)*.85)),turf);

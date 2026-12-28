@@ -204,5 +204,238 @@
     3
    ]
   ]
+ },
+ {
+  "id": "FX09",
+  "sev": "S1",
+  "from": "目視F1/F2",
+  "issue": "礼拝堂と広間の窓が白く飛び、色ガラスや灯りの色が見えない",
+  "cause": "室内の光が昼も夜も同じ強さで、色ガラスが透明なまま奥の光を通している",
+  "change": "色ガラスを不透明な発光面にし、室内の光は日の出とともに弱める",
+  "targets": [
+   [
+    "front",
+    "chapel_windows",
+    "p99_brightness",
+    "down",
+    15
+   ],
+   [
+    "back",
+    "chapel_windows",
+    "p99_brightness",
+    "down",
+    15
+   ],
+   [
+    "lab:front",
+    "chapel_windows",
+    "b",
+    "up",
+    3
+   ]
+  ]
+ },
+ {
+  "id": "FX10",
+  "sev": "S2",
+  "from": "目視F3",
+  "issue": "石壁が全面同じ黄土色で、壁・塔・縁取りの石の違いが弱い",
+  "cause": "朝日の色が濃く、壁石と縁取り石の下地の色も近い",
+  "change": "朝日の彩度を下げて桃寄りにし、壁石は冷たく、縁取り石は明るくする",
+  "targets": [
+   [
+    "lab:quarter",
+    "facade",
+    "b",
+    "down",
+    5
+   ],
+   [
+    "lab:front",
+    "facade",
+    "b",
+    "down",
+    4
+   ]
+  ]
+ },
+ {
+  "id": "FX11",
+  "sev": "S2",
+  "from": "目視F4",
+  "issue": "屋根が四角い色むらで画素のように見える",
+  "cause": "葺き材1枚ごとの色差が大きすぎる",
+  "change": "1枚ごとの色差を半分にし、大きなむらと段の影で屋根を見せる",
+  "targets": [
+   [
+    "front",
+    "roof_main",
+    "lap_var",
+    "down",
+    300
+   ],
+   [
+    "quarter",
+    "roof",
+    "lap_var",
+    "down",
+    300
+   ]
+  ]
+ },
+ {
+  "id": "FX12",
+  "sev": "S2",
+  "from": "目視F5",
+  "issue": "水際の階段に、段と合わない暗い四角が散る",
+  "cause": "調査中（石1個ごとの色差か、頂点に焼いた陰影）",
+  "change": "原因を特定し、段の形に沿った陰影だけを残す",
+  "targets": [
+   [
+    "lab:low",
+    "stair",
+    "specks_dark",
+    "down",
+    30
+   ],
+   [
+    "low",
+    "stair",
+    "lap_var",
+    "down",
+    150
+   ]
+  ]
+ },
+ {
+  "id": "FX13",
+  "sev": "S2",
+  "from": "目視B1/B2",
+  "issue": "日陰の岩場と城壁が暗く重い。空と湖の青い回り込みが足りない",
+  "cause": "鏡の湖が空を下から照り返す光を、暗い地面として計算していた",
+  "change": "下からの環境光を湖の反射に合わせて上げ、岩の色の幅を広げる",
+  "targets": [
+   [
+    "back",
+    "rock",
+    "mean_brightness",
+    "up",
+    12
+   ],
+   [
+    "back",
+    "curtain_wall",
+    "mean_brightness",
+    "up",
+    8
+   ],
+   [
+    "back",
+    "rock",
+    "lap_var",
+    "up",
+    15
+   ]
+  ]
+ },
+ {
+  "id": "FX14",
+  "sev": "S1",
+  "from": "目視I1",
+  "issue": "回廊の日の当たる柱の面が黄色一色で、石積みの目地が消えている",
+  "cause": "柱の抱きの面に縁取り石の細かい模様しかなく、強い直射で平らになる",
+  "change": "抱きの面に石の段の目地を入れ、直射の色を抑える",
+  "targets": [
+   [
+    "inside",
+    "lit_pier",
+    "p99_brightness",
+    "down",
+    6
+   ],
+   [
+    "lab:inside",
+    "lit_pier_mid",
+    "b",
+    "down",
+    5
+   ]
+  ]
+ },
+ {
+  "id": "FX15",
+  "sev": "S2",
+  "from": "目視I2",
+  "issue": "回廊の天井に波打つ暗い染みが出る",
+  "cause": "調査中（頂点の焼き込みの粗さ）",
+  "change": "天井の焼き込みをならし、下からの照り返しを足す",
+  "targets": [
+   [
+    "inside",
+    "ceiling",
+    "mean_brightness",
+    "up",
+    10
+   ],
+   [
+    "inside",
+    "ceiling",
+    "lap_var",
+    "down",
+    20
+   ]
+  ]
+ },
+ {
+  "id": "FX16",
+  "sev": "S2",
+  "from": "目視P2",
+  "issue": "花弁の下端に黒い小さな点が散る",
+  "cause": "調査中（影の自己遮蔽か面の交差）",
+  "change": "原因を特定して消す",
+  "targets": [
+   [
+    "lab:princess",
+    "skirt",
+    "specks_dark",
+    "down",
+    10
+   ]
+  ]
+ },
+ {
+  "id": "FX17",
+  "sev": "S2",
+  "from": "目視P3",
+  "issue": "裾の布が橙に照りすぎ、花弁から浮く",
+  "cause": "裾の布が明るい生成り色で、朝日を強く受ける",
+  "change": "裾を水を含んだ青緑から桃への色にし、水際を濡らす",
+  "targets": [
+   [
+    "lab:princess",
+    "hem",
+    "b",
+    "down",
+    8
+   ]
+  ]
+ },
+ {
+  "id": "FX18",
+  "sev": "S3",
+  "from": "目視F6",
+  "issue": "広葉樹が丸い玉の集まりに見える",
+  "cause": "樹冠の塊が球に近く、色も一様",
+  "change": "樹冠を枝の広がりに合わせて崩し、葉の塊の向きと色を散らす",
+  "targets": [
+   [
+    "high",
+    "shore_hill",
+    "edge_density",
+    "up",
+    0.005
+   ]
+  ]
  }
 ]
