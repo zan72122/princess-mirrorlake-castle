@@ -96,10 +96,10 @@ def shrub(s,seed,hue=(.55,.78,.46),flower=None):
     return b
 def bush(seed,lod):
     """waist-high thicket, about 1.6 m across: shoots fanning from several roots"""
-    b=Builder(); r=np.random.default_rng(seed); k=[90,26][lod]; R=np.array([(r.uniform(-.45,.45),0,r.uniform(-.40,.40)) for _ in range(5)])
+    b=Builder(); r=np.random.default_rng(seed); k=[90,26,0][lod]; R=np.array([(r.uniform(-.45,.45),0,r.uniform(-.40,.40)) for _ in range(5)])
     for i in range(k): a=r.random()*TAU; e=math.acos(r.uniform(.02,1)); o=np.array([math.sin(e)*math.cos(a),math.cos(e),math.sin(e)*math.sin(a)]); c=R[i%5]; p=c+o*np.array([.62,.85,.62])*r.uniform(.45,1.); leafblade(b,'leaf',p,norm(o+r.normal(0,.45,3)),[.30,.62][lod],[.10,.25][lod],.3,np.clip(jit((.80,.86,.62),.2)*(.45+.65*p[1]),0,1),n=[2,1][lod])
-    for c in R[:[3,2][lod]]:                                                                                          # the mass of leaves behind the outer ones: closes the bush against the light
-        P,F=icosphere(1); q=P*(1+.34*fbm(P*2.1+seed+c[0]*7,2,seed%89)[:,None])*[.52,.62,.50]+c+[0,.10,0]; b.add('leaf',q,F,tint=np.clip(np.array((.80,.86,.62))*(.30+.62*np.clip(q[:,1:2],0,1))*(1+.25*fbm(q*5.+seed,2,seed%83)[:,None]),0,1),crease=70)
+    for c in R[:[3,2,3][lod]]:                                                                                        # the mass of leaves behind the outer ones: closes the bush against the light
+        P,F=icosphere([1,1,0][lod]); q=P*(1+.34*fbm(P*2.1+seed+c[0]*7,2,seed%89)[:,None])*[.52,.62,.50]+c+[0,.10,0]; b.add('leaf',q,F,tint=np.clip(np.array((.80,.86,.62))*(.30+.62*np.clip(q[:,1:2],0,1))*(1+.25*fbm(q*5.+seed,2,seed%83)[:,None]),0,1),crease=70)
     return b
 def tuft(seed,lod):
     """long meadow grass bent by the wind"""
@@ -107,7 +107,7 @@ def tuft(seed,lod):
     for i in range([26,8][lod]): a=r.random()*TAU; o=np.array([math.cos(a),0,math.sin(a)]); leafblade(b,'grass',o*r.uniform(0,.30),norm(o*r.uniform(.25,.9)+[.15,1.,.1]),r.uniform(.5,1.05),[.022,.075][lod],.55,np.clip(jit((1.,.95,.70),.2),0,1),n=[4,2][lod])
     return b
 def stone(seed,lod):
-    b=Builder(); P,F=icosphere([3,1][lod]); q=P*[1.,.68,.85]; q=q*(1+.30*fbm(q*1.2+seed,3,seed%97)[:,None]); f1,f2,cid=worley(q*1.4+seed,7); q=q*(1-.16*cid[...,None])*.8; b.add('stone',q+[0,.16,0],F,tint=np.clip((.82+.18*np.clip(q[:,1:2],-1,1))*np.ones(3),0,1),crease=30); return b
+    b=Builder(); P,F=icosphere([3,1,0][lod]); q=P*[1.,.68,.85]; q=q*(1+.30*fbm(q*1.2+seed,3,seed%97)[:,None]); f1,f2,cid=worley(q*1.4+seed,7); q=q*(1-.16*cid[...,None])*.8; b.add('stone',q+[0,.16,0],F,tint=np.clip((.82+.18*np.clip(q[:,1:2],-1,1))*np.ones(3),0,1),crease=30); return b
 def reeds(b,c,n,R,r,h=1.9):
     c=np.asarray(c,float)
     for i in range(n):

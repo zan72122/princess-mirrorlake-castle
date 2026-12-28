@@ -62,6 +62,7 @@ def protos():
     for l in range(3):
         for i in range([3,3,2][l]): o[f's{l}{i}']=spruce(14.,60+i+l*10,l)
         for i in range([2,2,1][l]): o[f'c{l}{i}']=crown(12.,80+i+l*10,l)
+    for i in range(2): o[f'bush2{i}']=bush(120+i,2); o[f'stone2{i}']=stone(160+i,2)
     for l in range(2):
         for i in range(2): o[f'bush{l}{i}']=bush(120+i,l); o[f'tuft{l}{i}']=tuft(140+i,l); o[f'stone{l}{i}']=stone(160+i,l)
     return {k:finish(v) for k,v in o.items()}
