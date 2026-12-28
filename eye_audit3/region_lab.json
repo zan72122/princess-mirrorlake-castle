@@ -1,0 +1,572 @@
+{
+ "back": {
+  "curtain_wall": {
+   "L": 31.76,
+   "a": 8.26,
+   "b": 0.09,
+   "std": 12.68,
+   "specks_bright": 6.32,
+   "specks_dark": 5.2
+  },
+  "rock": {
+   "L": 23.58,
+   "a": 6.75,
+   "b": 2.09,
+   "std": 11.95,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "chapel_windows": {
+   "L": 31.77,
+   "a": 9.14,
+   "b": 1.19,
+   "std": 20.52,
+   "specks_bright": 190.14,
+   "specks_dark": 139.08
+  },
+  "roof_back": {
+   "L": 28.39,
+   "a": 0.89,
+   "b": -17.33,
+   "std": 15.64,
+   "specks_bright": 2.01,
+   "specks_dark": 16.1
+  },
+  "keep_wall": {
+   "L": 31.89,
+   "a": 7.43,
+   "b": -1.14,
+   "std": 21.31,
+   "specks_bright": 26.79,
+   "specks_dark": 30.96
+  },
+  "water_far": {
+   "L": 77.71,
+   "a": 4.74,
+   "b": 9.79,
+   "std": 42.08,
+   "specks_bright": 6.46,
+   "specks_dark": 5.08
+  }
+ },
+ "front": {
+  "chapel_windows": {
+   "L": 37.61,
+   "a": 9.99,
+   "b": 5.2,
+   "std": 25.53,
+   "specks_bright": 336.13,
+   "specks_dark": 343.95
+  },
+  "hall_windows": {
+   "L": 70.97,
+   "a": 11.59,
+   "b": 25.89,
+   "std": 38.01,
+   "specks_bright": 61.52,
+   "specks_dark": 165.73
+  },
+  "wall_left": {
+   "L": 69.69,
+   "a": 11.27,
+   "b": 25.73,
+   "std": 38.89,
+   "specks_bright": 59.53,
+   "specks_dark": 151.94
+  },
+  "roof_main": {
+   "L": 50.53,
+   "a": 1.46,
+   "b": 1.68,
+   "std": 55.79,
+   "specks_bright": 48.71,
+   "specks_dark": 105.61
+  },
+  "tower_wall": {
+   "L": 54.41,
+   "a": 8.86,
+   "b": 6.29,
+   "std": 38.61,
+   "specks_bright": 150.27,
+   "specks_dark": 69.77
+  },
+  "facade": {
+   "L": 60.93,
+   "a": 11.08,
+   "b": 21.23,
+   "std": 54.98,
+   "specks_bright": 69.73,
+   "specks_dark": 144.92
+  },
+  "facade_mirror": {
+   "L": 55.22,
+   "a": 12.46,
+   "b": 20.23,
+   "std": 42.39,
+   "specks_bright": 13.39,
+   "specks_dark": 18.7
+  },
+  "sky": {
+   "L": 51.89,
+   "a": -3.45,
+   "b": -24.5,
+   "std": 3.34,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  }
+ },
+ "hero": {
+  "sky_left": {
+   "L": 59.07,
+   "a": -2.92,
+   "b": -10.69,
+   "std": 6.96,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "sky_top_right": {
+   "L": 51.5,
+   "a": -3.44,
+   "b": -24.68,
+   "std": 2.29,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "cloud_main": {
+   "L": 57.9,
+   "a": 9.12,
+   "b": -5.54,
+   "std": 22.25,
+   "specks_bright": 17.45,
+   "specks_dark": 1.95
+  },
+  "far_peak": {
+   "L": 65.48,
+   "a": 6.49,
+   "b": -4.41,
+   "std": 11.79,
+   "specks_bright": 29.66,
+   "specks_dark": 2.14
+  },
+  "far_peak_right": {
+   "L": 66.77,
+   "a": 7.64,
+   "b": -3.16,
+   "std": 15.53,
+   "specks_bright": 66.41,
+   "specks_dark": 12.33
+  },
+  "mid_ridge": {
+   "L": 37.27,
+   "a": 4.95,
+   "b": -13.63,
+   "std": 42.38,
+   "specks_bright": 10.53,
+   "specks_dark": 7.02
+  },
+  "near_forest_left": {
+   "L": 21.54,
+   "a": 2.75,
+   "b": -8.08,
+   "std": 36.89,
+   "specks_bright": 33.71,
+   "specks_dark": 32.74
+  },
+  "near_forest_right": {
+   "L": 23.84,
+   "a": 2.11,
+   "b": 3.03,
+   "std": 21.65,
+   "specks_bright": 15.14,
+   "specks_dark": 2.52
+  },
+  "hill_scree": {
+   "L": 37.96,
+   "a": 8.09,
+   "b": 15.2,
+   "std": 33.82,
+   "specks_bright": 26.37,
+   "specks_dark": 20.2
+  },
+  "odd_pyramid": {
+   "L": 64.88,
+   "a": 5.46,
+   "b": -5.66,
+   "std": 13.0,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "castle": {
+   "L": 60.79,
+   "a": 6.46,
+   "b": 1.19,
+   "std": 34.51,
+   "specks_bright": 88.14,
+   "specks_dark": 133.23
+  },
+  "castle_body": {
+   "L": 55.24,
+   "a": 6.9,
+   "b": 6.27,
+   "std": 44.95,
+   "specks_bright": 160.18,
+   "specks_dark": 239.73
+  },
+  "castle_body_mirror": {
+   "L": 61.13,
+   "a": 8.62,
+   "b": 9.6,
+   "std": 28.53,
+   "specks_bright": 5.45,
+   "specks_dark": 4.36
+  },
+  "mist_line_left": {
+   "L": 47.51,
+   "a": 4.73,
+   "b": -2.2,
+   "std": 31.14,
+   "specks_bright": 0.11,
+   "specks_dark": 0.11
+  },
+  "mist_line_right": {
+   "L": 41.84,
+   "a": 5.03,
+   "b": 4.95,
+   "std": 14.68,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "forest_left_mirror": {
+   "L": 41.19,
+   "a": 3.92,
+   "b": -3.19,
+   "std": 30.42,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "forest_right_mirror": {
+   "L": 38.97,
+   "a": 3.77,
+   "b": 3.54,
+   "std": 8.74,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "far_peak_mirror": {
+   "L": 57.81,
+   "a": 6.29,
+   "b": -4.3,
+   "std": 13.16,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "lakebed_line": {
+   "L": 45.17,
+   "a": 2.54,
+   "b": -11.77,
+   "std": 17.85,
+   "specks_bright": 8.97,
+   "specks_dark": 2.63
+  },
+  "lakebed_line_right": {
+   "L": 46.83,
+   "a": 3.97,
+   "b": -8.8,
+   "std": 18.28,
+   "specks_bright": 30.86,
+   "specks_dark": 14.66
+  },
+  "lakebed_arc": {
+   "L": 43.19,
+   "a": -2.17,
+   "b": -15.49,
+   "std": 7.43,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "open_water_left": {
+   "L": 48.01,
+   "a": -2.18,
+   "b": -11.19,
+   "std": 12.09,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "princess": {
+   "L": 60.35,
+   "a": 9.42,
+   "b": 1.67,
+   "std": 20.76,
+   "specks_bright": 75.76,
+   "specks_dark": 166.67
+  }
+ },
+ "high": {
+  "open_water_left": {
+   "L": 35.68,
+   "a": -0.19,
+   "b": -24.86,
+   "std": 8.73,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "open_water_right": {
+   "L": 35.13,
+   "a": 0.95,
+   "b": -26.98,
+   "std": 11.66,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "castle": {
+   "L": 53.8,
+   "a": 6.4,
+   "b": 6.67,
+   "std": 49.63,
+   "specks_bright": 50.91,
+   "specks_dark": 106.21
+  },
+  "castle_foot_water": {
+   "L": 33.81,
+   "a": 3.89,
+   "b": -23.24,
+   "std": 28.19,
+   "specks_bright": 4.27,
+   "specks_dark": 1.3
+  },
+  "far_lake": {
+   "L": 62.03,
+   "a": 5.59,
+   "b": -2.28,
+   "std": 26.85,
+   "specks_bright": 0.29,
+   "specks_dark": 0.14
+  },
+  "shore_hill": {
+   "L": 27.93,
+   "a": 3.1,
+   "b": 9.07,
+   "std": 28.2,
+   "specks_bright": 13.66,
+   "specks_dark": 3.27
+  }
+ },
+ "inside": {
+  "lit_pier": {
+   "L": 81.64,
+   "a": 7.96,
+   "b": 29.29,
+   "std": 35.1,
+   "specks_bright": 1.49,
+   "specks_dark": 20.58
+  },
+  "lit_pier_mid": {
+   "L": 78.9,
+   "a": 8.21,
+   "b": 23.59,
+   "std": 40.34,
+   "specks_bright": 7.38,
+   "specks_dark": 76.06
+  },
+  "ceiling": {
+   "L": 28.34,
+   "a": 16.74,
+   "b": 22.67,
+   "std": 20.58,
+   "specks_bright": 1.75,
+   "specks_dark": 0.6
+  },
+  "floor": {
+   "L": 24.93,
+   "a": 13.24,
+   "b": 6.29,
+   "std": 17.47,
+   "specks_bright": 0.03,
+   "specks_dark": 1.45
+  },
+  "dark_wall": {
+   "L": 9.29,
+   "a": 7.01,
+   "b": 2.58,
+   "std": 8.44,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  }
+ },
+ "low": {
+  "stair": {
+   "L": 62.67,
+   "a": 11.55,
+   "b": 24.63,
+   "std": 49.91,
+   "specks_bright": 40.23,
+   "specks_dark": 163.22
+  },
+  "facade": {
+   "L": 62.7,
+   "a": 12.05,
+   "b": 23.35,
+   "std": 53.13,
+   "specks_bright": 46.46,
+   "specks_dark": 149.98
+  },
+  "facade_mirror": {
+   "L": 48.76,
+   "a": 11.42,
+   "b": 17.54,
+   "std": 51.09,
+   "specks_bright": 8.4,
+   "specks_dark": 4.25
+  },
+  "sky": {
+   "L": 44.44,
+   "a": -0.26,
+   "b": -30.67,
+   "std": 5.04,
+   "specks_bright": 5.71,
+   "specks_dark": 0.0
+  },
+  "cloud": {
+   "L": 54.11,
+   "a": 5.93,
+   "b": -6.38,
+   "std": 18.18,
+   "specks_bright": 1.06,
+   "specks_dark": 0.0
+  }
+ },
+ "princess": {
+  "face": {
+   "L": 68.65,
+   "a": 16.3,
+   "b": 27.15,
+   "std": 51.38,
+   "specks_bright": 97.4,
+   "specks_dark": 219.16
+  },
+  "bodice": {
+   "L": 47.19,
+   "a": -1.58,
+   "b": 13.83,
+   "std": 56.68,
+   "specks_bright": 203.19,
+   "specks_dark": 123.46
+  },
+  "skirt": {
+   "L": 65.65,
+   "a": 16.0,
+   "b": 10.63,
+   "std": 50.58,
+   "specks_bright": 31.16,
+   "specks_dark": 37.03
+  },
+  "hem": {
+   "L": 57.95,
+   "a": 0.31,
+   "b": 10.99,
+   "std": 56.25,
+   "specks_bright": 35.1,
+   "specks_dark": 14.44
+  },
+  "lantern": {
+   "L": 70.09,
+   "a": 15.65,
+   "b": 15.45,
+   "std": 33.14,
+   "specks_bright": 1.61,
+   "specks_dark": 1.61
+  },
+  "water_fore": {
+   "L": 45.21,
+   "a": -2.5,
+   "b": -13.77,
+   "std": 10.71,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  },
+  "castle": {
+   "L": 65.0,
+   "a": 6.93,
+   "b": 3.45,
+   "std": 31.13,
+   "specks_bright": 68.38,
+   "specks_dark": 113.46
+  }
+ },
+ "quarter": {
+  "tower_sunlit": {
+   "L": 76.89,
+   "a": 10.17,
+   "b": 24.66,
+   "std": 31.75,
+   "specks_bright": 11.08,
+   "specks_dark": 59.84
+  },
+  "facade": {
+   "L": 72.49,
+   "a": 10.23,
+   "b": 24.27,
+   "std": 39.81,
+   "specks_bright": 43.61,
+   "specks_dark": 126.51
+  },
+  "facade_mirror": {
+   "L": 64.54,
+   "a": 13.2,
+   "b": 24.27,
+   "std": 28.5,
+   "specks_bright": 2.59,
+   "specks_dark": 6.88
+  },
+  "roof": {
+   "L": 57.37,
+   "a": -1.57,
+   "b": 6.62,
+   "std": 43.28,
+   "specks_bright": 38.16,
+   "specks_dark": 93.72
+  },
+  "hill": {
+   "L": 32.56,
+   "a": 4.55,
+   "b": 12.63,
+   "std": 35.91,
+   "specks_bright": 30.56,
+   "specks_dark": 16.41
+  }
+ },
+ "side": {
+  "shadow_wall": {
+   "L": 36.91,
+   "a": 9.37,
+   "b": 3.94,
+   "std": 34.72,
+   "specks_bright": 119.47,
+   "specks_dark": 82.42
+  },
+  "rock": {
+   "L": 25.73,
+   "a": 7.14,
+   "b": 2.56,
+   "std": 16.59,
+   "specks_bright": 4.42,
+   "specks_dark": 0.0
+  },
+  "bridge": {
+   "L": 34.19,
+   "a": 8.22,
+   "b": 3.99,
+   "std": 27.14,
+   "specks_bright": 0.58,
+   "specks_dark": 0.86
+  },
+  "castle_mirror": {
+   "L": 30.32,
+   "a": 5.7,
+   "b": -1.52,
+   "std": 28.12,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0
+  }
+ }
+}

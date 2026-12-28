@@ -1,0 +1,221 @@
+{
+ "back": {
+  "crag_top": {
+   "L": 24.71,
+   "a": 5.73,
+   "b": 2.42,
+   "std": 13.62,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 59.79,
+   "range": 49.0,
+   "dark_share": 0.51,
+   "lap_rel": 35.24
+  },
+  "sun_mirror": {
+   "L": 95.34,
+   "a": 1.46,
+   "b": 9.89,
+   "std": 9.39,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 242.16,
+   "range": 29.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.74
+  },
+  "chapel_glass": {
+   "L": 35.64,
+   "a": 9.53,
+   "b": -0.15,
+   "std": 22.77,
+   "specks_bright": 340.74,
+   "specks_dark": 318.52,
+   "mean": 85.21,
+   "range": 89.8,
+   "dark_share": 0.0,
+   "lap_rel": 402.84
+  },
+  "sun_disc": {
+   "L": 95.74,
+   "a": 0.78,
+   "b": 10.63,
+   "std": 9.81,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 243.08,
+   "range": 35.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.06
+  }
+ },
+ "hero": {
+  "mountain_peak": {
+   "L": 65.25,
+   "a": 6.78,
+   "b": -4.37,
+   "std": 13.56,
+   "specks_bright": 24.21,
+   "specks_dark": 1.98,
+   "mean": 159.91,
+   "range": 51.0,
+   "dark_share": 0.0,
+   "lap_rel": 8.87
+  },
+  "mountain_peak2": {
+   "L": 63.65,
+   "a": 8.24,
+   "b": -4.34,
+   "std": 17.93,
+   "specks_bright": 57.98,
+   "specks_dark": 8.33,
+   "mean": 156.0,
+   "range": 67.0,
+   "dark_share": 0.0,
+   "lap_rel": 15.2
+  },
+  "navy_hills": {
+   "L": 48.2,
+   "a": 6.02,
+   "b": -15.28,
+   "std": 16.03,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 115.58,
+   "range": 56.0,
+   "dark_share": 0.0,
+   "lap_rel": 6.63
+  },
+  "sky": {
+   "L": 57.04,
+   "a": -0.28,
+   "b": -14.61,
+   "std": 15.96,
+   "specks_bright": 0.37,
+   "specks_dark": 0.14,
+   "mean": 135.54,
+   "range": 61.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.61,
+   "seams": 0
+  }
+ },
+ "high": {
+  "land_seam": {
+   "L": 28.17,
+   "a": 6.03,
+   "b": 6.12,
+   "std": 25.52,
+   "specks_bright": 4.08,
+   "specks_dark": 0.0,
+   "mean": 67.68,
+   "range": 91.0,
+   "dark_share": 1.81,
+   "lap_rel": 25.55
+  },
+  "fog_edge": {
+   "L": 63.52,
+   "a": 5.17,
+   "b": -4.13,
+   "std": 26.88,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 155.53,
+   "range": 81.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.74,
+   "drop20": 19.11
+  },
+  "shore_bands": {
+   "L": 58.49,
+   "a": 6.57,
+   "b": -3.35,
+   "std": 22.72,
+   "specks_bright": 1.73,
+   "specks_dark": 1.07,
+   "mean": 142.45,
+   "range": 77.0,
+   "dark_share": 0.31,
+   "lap_rel": 1.13
+  },
+  "navy_hills": {
+   "L": 53.32,
+   "a": 5.45,
+   "b": -8.04,
+   "std": 21.01,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 128.88,
+   "range": 71.0,
+   "dark_share": 0.0,
+   "lap_rel": 1.9
+  }
+ },
+ "inside": {
+  "under_hem": {
+   "L": 18.78,
+   "a": 12.85,
+   "b": 4.56,
+   "std": 19.12,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 47.13,
+   "range": 72.7,
+   "dark_share": 1.48,
+   "lap_rel": 33.46
+  }
+ },
+ "quarter": {
+  "bridge_landing": {
+   "L": 32.71,
+   "a": 4.92,
+   "b": 14.57,
+   "std": 34.95,
+   "specks_bright": 36.08,
+   "specks_dark": 0.0,
+   "mean": 78.26,
+   "range": 132.0,
+   "dark_share": 0.0,
+   "lap_rel": 221.45
+  }
+ },
+ "side": {
+  "crag_moss": {
+   "L": 23.34,
+   "a": 5.94,
+   "b": 2.85,
+   "std": 16.34,
+   "specks_bright": 0.0,
+   "specks_dark": 1.29,
+   "mean": 56.87,
+   "range": 61.0,
+   "dark_share": 1.72,
+   "lap_rel": 58.77
+  },
+  "ao_blotch": {
+   "L": 34.62,
+   "a": 9.41,
+   "b": 5.43,
+   "std": 32.48,
+   "specks_bright": 56.6,
+   "specks_dark": 49.65,
+   "mean": 83.47,
+   "range": 136.0,
+   "dark_share": 0.0,
+   "lap_rel": 106.21
+  },
+  "sky": {
+   "L": 61.78,
+   "a": 1.7,
+   "b": -1.96,
+   "std": 20.77,
+   "specks_bright": 3.06,
+   "specks_dark": 3.56,
+   "mean": 149.68,
+   "range": 79.0,
+   "dark_share": 0.14,
+   "lap_rel": 1.9,
+   "seams": 3
+  }
+ }
+}
