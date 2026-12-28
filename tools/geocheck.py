@@ -10,7 +10,16 @@ ward_gap        directions (of 720, from three places in the ward, eye height) t
 gable_poke      spots behind the ridge of the hall where the front gable stands above the back slope
 keystone_clash  arches of the loggia whose keystone is covered by a balcony bracket
 boat_water      share of the boat's inside, seen from above, where the first thing met is below the waterline (%)
-road_trees      trees of the wood standing on the road beyond the bridge"""
+road_trees      trees of the wood standing on the road beyond the bridge
+-- added after the second audit --
+boat_poke       spots on the outside of the boat's planking where seats, ribs or floor boards are met first
+beam_gap        metres missing between the ends of the bell beam and the wall of the belfry (both ends together)
+flash_float     spire dormers whose apron stands more than 12 cm off the slates at any corner
+yard_rock       spots in the ward (0.3 m grid) where rock or loose greenery is met before the paving
+band_door       doors crossed by a string course
+arch_bar        arches of the bridge with stone lying across the water between their feet
+road_boughs     trees whose crown can reach the bridge or the road beyond it
+sleeve_skin     share of the sleeve petals that lies under the skin of shoulder and arm (%)"""
 import sys, os, json, math
 D = os.path.abspath(sys.argv[1]); sys.path.insert(0, D); os.chdir(D)
 import numpy as np, trimesh, traceback, scene as SC, masonry as MA, castle as CA, props as PR, geo as GE
@@ -30,6 +39,13 @@ def merge(self, q, R=None, t=(0, 0, 0), *a, **k):
 GE.Builder.merge = merge; b0 = PR.boat
 def boat(b, c, a): BOAT.append((np.array(c, float), a)); return b0(b, c, a)
 PR.boat = boat; SC.boat = boat
+DOOR, DORM, BELL = [], [], []; d0 = MA.door
+def door(b, W, cu, y0, w, h, *a, **k): DOOR.append((W, cu, y0, w, h, id(b))); return d0(b, W, cu, y0, w, h, *a, **k)
+MA.door = door; CA.door = door; l0 = CA.lucarne
+def lucarne(b, c, a, y, r, *q): DORM.append(np.array(c, float) + [math.sin(a) * r, y, math.cos(a) * r]); return l0(b, c, a, y, r, *q)
+CA.lucarne = lucarne; e0 = CA.bell
+def bell(b, c): BELL.append(np.array(c, float)); return e0(b, c)
+CA.bell = bell
 a0 = GE.Builder.add; CALL = {}
 def add(self, mat, *a, **k):
     n = len(self.parts.get(mat, [])); a0(self, mat, *a, **k)
@@ -86,7 +102,39 @@ n = 0; bay = 34 / 7
 for i in range(7): x = CA.PX0 + bay * (i + .5); y = np.linspace(8.1, 8.7, 6); P = np.c_[np.tile(x + np.array([-.12, 0, .12]), 6), np.repeat(y, 3), np.full(18, CA.PZ1 + 1.2)]; t, m = first(P, np.tile([0, 0, -1.], (18, 1))); n += (t < .85).mean() > .1
 R['keystone_clash'] = int(n)
 c, a = BOAT[0]; u, z = np.meshgrid(np.linspace(-.5, .5, 21), np.linspace(-1.7, 1.7, 41)); k = np.abs(u) < .55 * np.clip(1 - np.abs(z / 2.35) ** 2.6, 0, 1) ** .75; u, z = u[k], z[k]; L = np.c_[u.ravel(), np.zeros(u.size), z.ravel()] @ GE.roty(a).T + c; P = L.copy(); P[:, 1] = 2.; t, m = first(P, np.tile([0, -1., 0], (len(P), 1))); LIST += [('water', np.round(L[i], 2).tolist(), round(float(z[i]), 2), names[m[i]]) for i in np.flatnonzero(2. - t < .02)[::12]]; R['boat_water'] = round(float((2. - t < .02).mean() * 100), 1)
-f = f'{D}/../public/assets/trees.bin'; s = np.fromfile(f, np.uint16).reshape(-1, 4); x = s[:, 0] / 65535 * 9000 - 4500; z = s[:, 1] / 65535 * 9000 - 4500; ax, az, bx, bz = 183., -30., 262., -46.; k = np.clip(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); R['road_trees'] = int((np.hypot(x - ax - k * (bx - ax), z - az - k * (bz - az)) < 3.6).sum())
+f = f'{D}/../public/assets/trees.bin'; s = s_ = np.fromfile(f, np.uint16).reshape(-1, 4); x = s[:, 0] / 65535 * 9000 - 4500; z = s[:, 1] / 65535 * 9000 - 4500; ax, az, bx, bz = 183., -30., 262., -46.; k = np.clip(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); R['road_trees'] = int((np.hypot(x - ax - k * (bx - ax), z - az - k * (bz - az)) < 3.6).sum())
+# ---- added after the second audit
+def near(mat, c, r): return [np.asarray(p[0], float).reshape(-1, 3) for p in b.parts.get(mat, []) if np.abs(np.asarray(p[0], float).reshape(-1, 3).mean(0) - c).max() < r]
+c, a = BOAT[0]; RB = GE.roty(a); n = 0
+for sg in (-1, 1): y, z = np.meshgrid(np.linspace(.0, .32, 12), np.linspace(-2.1, 2.1, 211)); y, z = y.ravel(), z.ravel(); o = np.c_[np.full(y.size, sg * 1.4), y, z] @ RB.T + c; t, m = first(o, np.tile(np.array([-sg, 0, 0.]) @ RB.T, (y.size, 1))); ok = np.isfinite(t) & (t < 1.4); n += int((ok & (m == names.index('oak'))).sum())
+R['boat_poke'] = n
+q = BELL[0] + [0, .26, 0]; gap = 0.
+for sg in (-1, 1):
+    p, ir, it = ray.intersects_location([q + [0, .0, 0]], [[sg, 0, 0.]], multiple_hits=True); dd = np.abs(p[:, 0] - q[0]); mm = M[it]; oak = dd[(mm == names.index('oak')) & (dd < 6)]; st = dd[np.isin(mm, [names.index('ashlar'), names.index('trim')]) & (dd < 6)]; gap += max(0., st.min() - oak.max()) if len(oak) and len(st) else 9.
+R['beam_gap'] = round(float(gap), 2)
+sl = np.isin(M, [names.index('slate')]); top_ = [d for d in DORM if d[1] > 50]; n = 0
+for d in top_:
+    k = sl & (np.abs(V[F].mean(1) - d).max(1) < 3.5); sm_ = trimesh.Trimesh(V, F[k], process=False); L = [x for x in near('lead', d, 1.6) if np.ptp(x, 0).max() > .9 and np.ptp(x, 0).max() < 2.4 and x[:, 1].max() < d[1] + .25]; n += any(trimesh.proximity.closest_point(sm_, x)[1].max() > .12 for x in L)
+R['flash_float'] = int(n); R['spire_dormers'] = len(top_)
+G_ = [np.asarray(p[0], float).reshape(-1, 3) for m in ('leaf', 'reed', 'bark') for p in b.parts.get(m, [])]; G_ = np.vstack([g for g in G_]); gm = trimesh.Trimesh(G_, np.arange(len(G_)).reshape(-1, 3), process=False)
+X, Z = np.meshgrid(np.arange(-26., 40., .3), np.arange(-21., 3.9, .3)); X, Z = X.ravel(), Z.ravel(); from_ = PR.pdist(X[None], Z[None], [(-15., 4.), (19., 4.), (21., -1.), (21., -9.5), (38., -9.5), (41., -12.), (41., -20.), (30., -20.), (15., -26.), (-3., -27.), (-21., -22.), (-31., -9.), (-29., 6.), (-15., 6.)][::1])[0]; P = np.c_[X, np.full(X.size, 9.6), Z]; t, m = first(P, np.tile([0, -1., 0], (len(P), 1))); lv = names.index('paving'); rk = (m == names.index('rock')) & (t < 1.6); below = 9.6 - t; k = rk & (below > 8.2) & (from_ > .15); R['yard_rock'] = int(k.sum()); R['yard_spots'] = int(((m == lv) | k).sum()); LIST += [('rock', np.round(P[i], 1).tolist(), round(float(below[i]), 2)) for i in np.flatnonzero(k)[::6]]
+n = 0; tr = names.index('trim')
+for W, cu, y0, w, h, i_ in DOOR:
+    if i_ != main: continue
+    U, Y = np.meshgrid(cu + np.linspace(-.34, .34, 5) * w, y0 + np.linspace(.10, .74, 24) * h); U, Y = U.ravel(), Y.ravel(); a_ = W(U, Y, np.full(U.size, .55)); e_ = W(U, Y, np.full(U.size, -.2)); t, m = first(a_, e_ - a_); hit = (m == tr) & (t < .72); n += hit.mean() > .03; LIST += [('door', np.round(W(np.array([cu]), np.array([y0]), np.zeros(1))[0], 1).tolist(), round(float(hit.mean()), 2))] if hit.mean() > .03 else []
+R['band_door'] = int(n); R['doors'] = len(DOOR)
+n = 0; zc_, dz_ = -16., -14.; pp = 135. / 8
+for i in range(7):
+    x = 48 + pp * (i + .5); zf = zc_ + dz_ * float(CA.ss_((x - 48) / 135)); hit = 0
+    for xo in (-2., 0., 2.):
+        zz = zf + np.linspace(-3.6, 3.6, 73); P = np.c_[np.full(73, x + xo), np.full(73, .30), zz]; t, m = first(P, np.tile([0, -1., 0], (73, 1))); hit += int((np.isfinite(t) & (t < 2.7) & (m == tr)).sum())
+    n += hit > 0
+R['arch_bar'] = int(n)
+x = s_[:, 0] / 65535 * 9000 - 4500; z = s_[:, 1] / 65535 * 9000 - 4500; dmin = np.full(len(x), 99.)
+for (ax, az), (bx, bz) in (((150., -29.), (183., -30.)), ((183., -30.), (262., -46.))): k = np.clip(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); dmin = np.minimum(dmin, np.hypot(x - ax - k * (bx - ax), z - az - k * (bz - az)))
+TC = json.load(open(f'{D}/../public/assets/world.json'))['trees']; R['road_boughs'] = int((dmin[:sum(TC[:3])] < 7.0).sum())
+import princess as PP
+q = GE.Builder(); [PP.sleeve(q, sg) for sg in (-1, 1)]; C = np.vstack([np.asarray(p[0], float).reshape(-1, 3) for p in q.parts['dress']]); d = np.minimum(np.minimum(PP.body(C), PP.armL(C)), PP.armR(C)); R['sleeve_skin'] = round(float((d < .0004).mean() * 100), 1)
 if '-i' in sys.argv:                                                                    # closed bodies whose faces look inward
     from collections import Counter; bad_ = Counter()
     for C in KEEP:

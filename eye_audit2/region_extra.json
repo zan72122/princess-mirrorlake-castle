@@ -1,0 +1,156 @@
+{
+ "back": {
+  "crag_top": {
+   "L": 24.77,
+   "a": 5.85,
+   "b": 2.15,
+   "std": 13.58,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 59.95,
+   "range": 49.0,
+   "dark_share": 0.49,
+   "lap_rel": 35.53
+  },
+  "sun_mirror": {
+   "L": 95.91,
+   "a": 1.2,
+   "b": 10.0,
+   "std": 6.98,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 243.74,
+   "range": 21.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.37
+  },
+  "chapel_glass": {
+   "L": 35.73,
+   "a": 9.68,
+   "b": -0.39,
+   "std": 22.77,
+   "specks_bright": 340.74,
+   "specks_dark": 318.52,
+   "mean": 85.47,
+   "range": 90.7,
+   "dark_share": 0.0,
+   "lap_rel": 400.52
+  },
+  "sun_disc": {
+   "L": 97.34,
+   "a": -0.27,
+   "b": 9.72,
+   "std": 2.49,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 247.45,
+   "range": 8.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.05
+  }
+ },
+ "hero": {
+  "mountain_peak": {
+   "L": 66.26,
+   "a": 8.14,
+   "b": -4.36,
+   "std": 13.37,
+   "specks_bright": 11.11,
+   "specks_dark": 0.0,
+   "mean": 162.85,
+   "range": 45.0,
+   "dark_share": 0.0,
+   "lap_rel": 4.9
+  },
+  "mountain_peak2": {
+   "L": 66.12,
+   "a": 9.83,
+   "b": -3.68,
+   "std": 14.82,
+   "specks_bright": 30.67,
+   "specks_dark": 3.55,
+   "mean": 162.8,
+   "range": 52.0,
+   "dark_share": 0.0,
+   "lap_rel": 8.91
+  }
+ },
+ "high": {
+  "land_seam": {
+   "L": 28.41,
+   "a": 6.74,
+   "b": 5.24,
+   "std": 25.42,
+   "specks_bright": 4.89,
+   "specks_dark": 0.0,
+   "mean": 68.34,
+   "range": 89.0,
+   "dark_share": 0.88,
+   "lap_rel": 19.73
+  },
+  "fog_edge": {
+   "L": 50.47,
+   "a": 7.66,
+   "b": -15.99,
+   "std": 53.23,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 122.08,
+   "range": 133.0,
+   "dark_share": 0.01,
+   "lap_rel": 2.07
+  },
+  "shore_bands": {
+   "L": 61.03,
+   "a": 7.86,
+   "b": -2.47,
+   "std": 15.58,
+   "specks_bright": 1.07,
+   "specks_dark": 1.4,
+   "mean": 149.07,
+   "range": 48.0,
+   "dark_share": 0.31,
+   "lap_rel": 0.97
+  }
+ },
+ "quarter": {
+  "bridge_landing": {
+   "L": 24.45,
+   "a": 3.87,
+   "b": 7.35,
+   "std": 20.14,
+   "specks_bright": 115.44,
+   "specks_dark": 21.65,
+   "mean": 58.87,
+   "range": 78.1,
+   "dark_share": 0.0,
+   "lap_rel": 417.63
+  }
+ },
+ "side": {
+  "crag_moss": {
+   "L": 23.44,
+   "a": 6.03,
+   "b": 2.5,
+   "std": 16.43,
+   "specks_bright": 0.0,
+   "specks_dark": 1.29,
+   "mean": 57.12,
+   "range": 62.0,
+   "dark_share": 1.57,
+   "lap_rel": 59.12
+  },
+  "ao_blotch": {
+   "L": 34.83,
+   "a": 9.59,
+   "b": 5.4,
+   "std": 32.32,
+   "specks_bright": 58.59,
+   "specks_dark": 55.61,
+   "mean": 83.98,
+   "range": 134.0,
+   "dark_share": 0.0,
+   "lap_rel": 106.11
+  }
+ }
+}

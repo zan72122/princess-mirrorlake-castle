@@ -12,5 +12,16 @@
  "gable_poke": 4,
  "keystone_clash": 2,
  "boat_water": 64.9,
- "road_trees": 9
+ "road_trees": 9,
+ "boat_poke": 42,
+ "beam_gap": 1.26,
+ "flash_float": 0,
+ "spire_dormers": 4,
+ "yard_rock": 259,
+ "yard_spots": 15126,
+ "band_door": 0,
+ "doors": 3,
+ "arch_bar": 7,
+ "road_boughs": 17,
+ "sleeve_skin": 23.8
 }
