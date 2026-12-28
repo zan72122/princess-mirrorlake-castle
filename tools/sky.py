@@ -26,11 +26,11 @@ sm=nb.njit(sm)
 def dA(x,y,z,o):
     h=(y-3000.)/700.
     if h<0 or h>1: return 0.
-    u=x*.83+z*.56; v=-x*.56+z*.83; w=fb(u/5200.,.3,v/5200.,3); cov=fb(u/9500.+3.7,1.1,v/6800.+1.9,3)-.50+.20*(fb(u/26000.+.4,5.,v/26000.+7.3,2)-.5)*2; row=.5+.5*math.sin((v+(w-.5)*3600.)/620.*2*math.pi*.5); cov=cov*3.3+.10+.32*(row-.5)
+    u=x*.83+z*.56; v=-x*.56+z*.83; w=fb(u/5200.,.3,v/5200.,3); cov=fb(u/9500.+3.7,1.1,v/6800.+1.9,3)-.50+.20*(fb(u/26000.+.4,5.,v/26000.+7.3,2)-.5)*2; row=.5+.5*math.sin((v+(w-.5)*3600.)/620.*2*math.pi*.5); cov=cov*3.3+.42+.22*(row-.5)
     if cov<=0: return 0.
     top=.35+.65*min(1.,cov); 
     if h>top: return 0.
-    b=fb(u/620.,y/380.,v/520.,o+2); return min(1.,max(0.,min(1.,cov)*min(1.,h*5.)*(1-(h/top)**2)*1.15+(b-.63)*2.3)*1.9)*.0066
+    e=min(1.,cov)*min(1.,h*3.2)*(1-(h/top)**2.6); b=fb(u/1250.,y/640.,v/1000.,o+2); w2=1.-abs(2.*vn(u/420.+7.,y/300.,v/380.)-1.); return min(1.,max(0.,e*1.42-(1.-b)*1.22-w2*.14+.10)*3.6)*.0088
 @nb.njit(fastmath=True)
 def dB(x,y,z,o):
     h=(y-1500.)/420.
@@ -41,7 +41,7 @@ def dB(x,y,z,o):
     if cov<=0: return 0.
     top=.3+.7*min(1.,cov)
     if h>top: return 0.
-    b=fb(u/1500.,y/330.,v/900.,o+2); return min(1.,max(0.,min(1.,cov)*min(1.,h*6.)*(1-(h/top)**2)+(b-.60)*1.6)*1.6)*.0052
+    e=min(1.,cov)*min(1.,h*3.5)*(1-(h/top)**2.4); b=fb(u/1500.,y/330.,v/900.,o+2); return min(1.,max(0.,e*1.45-(1.-b)*.80)*2.6)*.0060
 @nb.njit(fastmath=True)
 def march(dx,dy,dz,S,B0,B1,deck,jt,g):
     t0=B0/dy; t1=min(B1/dy,70000.)
@@ -52,7 +52,7 @@ def march(dx,dy,dz,S,B0,B1,deck,jt,g):
         if d>0:
             od=0.; l=90.
             for q in range(5): xx=l*(1.6**q-.4); od+=(dA(x+S[0]*xx,y+S[1]*xx,z+S[2]*xx,4) if deck==0 else dB(x+S[0]*xx,y+S[1]*xx,z+S[2]*xx,4))*l*(1.6**q)*.75
-            hh=(y-B0)/(B1-B0); ph=.55+.9*g**4+1.3*g**14; be=math.exp(-od*.45)+.45*math.exp(-od*.10); a2=1-math.exp(-d*ds); L+=T*a2*be*ph*(1-.5*math.exp(-d*260.)); A+=T*a2*(.52+.55*hh); T*=1-a2
+            hh=(y-B0)/(B1-B0); ph=.55+.9*g**4+1.3*g**14; be=math.exp(-od*.60)+.30*math.exp(-od*.12); a2=1-math.exp(-d*ds); L+=T*a2*be*ph*(1-.5*math.exp(-d*260.)); A+=T*a2*(.34+.80*hh); T*=1-a2
             if T<.01: break
     return L,A,T
 @nb.njit(parallel=True,fastmath=True)
