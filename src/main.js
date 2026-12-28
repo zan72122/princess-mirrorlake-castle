@@ -32,11 +32,12 @@ const api = {
   },
   async depth(name, range) { this.shot(name); const { blob, range: rg } = await renderDepthPNG(renderer, W.scene, cam, { width: post.w, height: post.h, range, skip: o => o.userData.noDepth === true }); const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return { png: btoa(s), range: rg }; },
 };
-let last = performance.now(), acc = 0, frames = 0, still = 0;
+let last = performance.now(), acc = 0, frames = 0, still = 0, fit = false;                  // fit: a new size waits for the next frame, because sizing the canvas empties it
 function loop() {
   requestAnimationFrame(loop); const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden || api.hold) return;
+  if (fit) { resize(); fit = false; }
   ENV.uTime.value += dt; if (!game.fly) ctl.update(); game.update(dt); cam.lookAt(ctl.target); nearPlane(); frame();
-  acc += dt; frames++; if (acc > 2.5) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 32 && scale > .5) { scale = Math.max(.5, scale * .84); resize(); still = 0; } else if (fps > 57 && scale < 1 && ++still > 4) { scale = Math.min(1, scale * 1.12); resize(); still = 0; } window.__fps = fps; }
+  acc += dt; frames++; if (acc > 2.5) { const fps = frames / acc; acc = 0; frames = 0; if (fps < 32 && scale > .5) { scale = Math.max(.5, scale * .84); fit = true; still = 0; } else if (fps > 57 && scale < 1 && ++still > 4) { scale = Math.min(1, scale * 1.12); fit = true; still = 0; } window.__fps = fps; }
 }
 (async () => {
   resize(); W = await loadWorld(renderer, 'assets/', q, p => ui.progress(p)); game = new Game(W, cam, ctl, canvas, ui, CAP); resize(); window.__app = api;

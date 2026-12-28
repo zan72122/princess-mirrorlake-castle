@@ -7,7 +7,8 @@ const MOVE = k => /* glsl */`{ float w=aW; float t=uTime; float lift=${k.toFixed
   float hk=smoothstep(1.300,1.430,transformed.y); if(${k < .06 ? 'true' : 'false'}){ float a=uHead.x*hk,b=uHead.y*hk; mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a)); vec3 q=transformed-vec3(0.,1.41,-.014); q.xz=R*q.xz; q.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*q.yz; transformed=q+vec3(0.,1.41,-.014); }
   float ph=atan(transformed.x,transformed.z); float br=sin(t*1.7)*.0016*smoothstep(1.02,1.16,transformed.y)*(1.-smoothstep(1.22,1.32,transformed.y)); transformed.z+=br;
   vec2 d=vec2(sin(t*.9+ph*2.)*.5+sin(t*1.63+ph*3.+1.)*.3,cos(t*.77+ph*2.)*.5+cos(t*1.41+ph*3.)*.3)*.16; transformed.xz+=(uLag.xz+d*(.35+uAct))*lift*w*w; }
-  if(uBase.w>0.){ vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz; float hh=wp.y-uBase.y, k=1.-smoothstep(.02,.78,hh), fl=max(.015,min(2.6,2.6-.4824*(wp.z-33.46))); transformed.y+=(fl-uBase.y+max(0.,.012-hh))*k*uBase.w; }`;          // on the water stair the cloth lies on the line of the step edges, before her and behind her
+  if(uBase.w>0.){ vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz; float hh=wp.y-uBase.y, k=1.-smoothstep(.02,.78,hh), fl=max(.015,min(2.6,2.6-.4824*(wp.z-33.46))); transformed.y+=(fl-uBase.y+max(0.,.012-hh))*k*uBase.w; }
+  else if(uBase.y>.5) transformed.y=max(transformed.y,.010+.05*max(0.,transformed.y+.010)); `;          // on the water stair the cloth lies on the line of the step edges, before her and behind her
 /** living face: the upper lid rolls over the eyeball, a smile lifts mouth corners, cheeks and lower lid */
 const FACE = /* glsl */`if(position.y>1.41&&position.z>.03){ vec3 e=position; float sx=e.x<0.?-1.:1.; e.x=abs(e.x); vec3 q=e-vec3(.0335,1.4800,.0600); float ym=q.y-.085*q.x, r=length(q);
   float mu=.0092*(1.-pow(abs(clamp((q.x+.0010)/.0208,-1.,1.)),2.4)), ld=-.0093*(1.-pow(abs(clamp((q.x-.0025)/.0208,-1.,1.)),2.3)); float in1=1.-smoothstep(.0205,.0235,abs(q.x+.0004)*(r>.034?.7:1.));
@@ -54,7 +55,9 @@ export function makePrincessMaterials(tex, mats) {
 #if NUM_DIR_LIGHTS > 0
  { float bt=max(0.,dot(-geometryNormal,directionalLights[0].direction)); reflectedLight.directDiffuse+=gSunE*bt*material.diffuseColor*vec3(1.,.74,.62)*${k}; }
 #endif`;
-  M.dress = satin('dress', dt, { orm: true, color: weave, light: thru('.09') }, .30);
+  // silk that trails in the lake: soaked and dark at the water, wicking up unevenly along the folds
+  const wet = 'gWk=uBase.y<.5?1.-smoothstep(.004,.050+.050*n3(vec3(vOP.x*26.,vOP.z*26.,1.)),vWP.y):0.; diffuseColor.rgb*=mix(vec3(1.),vec3(.40,.44,.50),gWk);';
+  M.dress = satin('dress', dt, { orm: true, fp: 'float gWk; uniform vec4 uBase;', color: weave + wet, rough: 'roughnessFactor=mix(roughnessFactor,.30,gWk);', light: thru('.09') }, .30);
   M.sash = satin('sash', { color: new THREE.Color().setRGB(.050, .150, .175), roughness: .42 }, { color: 'diffuseColor.rgb*=.9+.2*n3(vOP*vec3(30.,200.,30.));' }, 0);
   M.chemise = satin('chemise', { color: new THREE.Color().setRGB(.055, .235, .285), roughness: .8, sheenColor: new THREE.Color(1, .92, .85) }, { color: weave }, .30);
   M.veil = mk('veil', S, { color: new THREE.Color().setRGB(.50, .62, .86), roughness: .7, transparent: true, side: THREE.DoubleSide, depthWrite: false }, { light: thru('.30'), end: '{ float f=1.-abs(dot(normal,normalize(vViewPosition))); float th=.5+.5*sin(vOP.x*900.)*sin(vOP.y*900.)*step(length(vViewPosition),2.); diffuseColor.a=clamp(.26+.62*f*f+.10*smoothstep(.97,1.,vUvP.y),0.,.92)*mix(.96,1.04,th); }' }, .42);

@@ -49,7 +49,7 @@ for k in range(20):
     uc=(k+.5)/20; R=.034 if k%2==0 else .024
     for q in range(7): petal(uc,.386,R*(1-.12*abs(q-3)),R*.17,math.pi+(q-3)*.42) if False else petal(uc,.390,R*(1-.10*abs(q-3)),R*.17,-math.pi/2*0+(q-3)*.42)
     for q in (-1,1): line([(uc+q*.004,.392),(uc+q*.020,.394)],.0010)
-for k in range(200): dot(k/200,.4185,.0019)
+U=np.linspace(0,1,200); line(np.c_[U,np.full(200,.4165)],.0022)                                       # a cord along the hem
 for k in range(320): vv=.330-.290*rng.random()**1.5; dot(rng.random(),vv,rng.uniform(.0010,.0023)*(.5+.5*vv/.33))
 for k in range(90): vv=.325-.20*rng.random()**1.6; star(rng.random(),vv,rng.uniform(.005,.009),n=4,rot=0,inner=.24)
 # one petal: midrib, veins that leave it and run toward the tip, pearls along the edge, a spray near the point

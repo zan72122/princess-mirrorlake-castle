@@ -98,6 +98,8 @@ def bush(seed,lod):
     """waist-high thicket, about 1.6 m across: shoots fanning from several roots"""
     b=Builder(); r=np.random.default_rng(seed); k=[90,26][lod]; R=np.array([(r.uniform(-.45,.45),0,r.uniform(-.40,.40)) for _ in range(5)])
     for i in range(k): a=r.random()*TAU; e=math.acos(r.uniform(.02,1)); o=np.array([math.sin(e)*math.cos(a),math.cos(e),math.sin(e)*math.sin(a)]); c=R[i%5]; p=c+o*np.array([.62,.85,.62])*r.uniform(.45,1.); leafblade(b,'leaf',p,norm(o+r.normal(0,.45,3)),[.30,.62][lod],[.10,.25][lod],.3,np.clip(jit((.80,.86,.62),.2)*(.45+.65*p[1]),0,1),n=[2,1][lod])
+    for c in R[:[3,2][lod]]:                                                                                          # the mass of leaves behind the outer ones: closes the bush against the light
+        P,F=icosphere(1); q=P*(1+.34*fbm(P*2.1+seed+c[0]*7,2,seed%89)[:,None])*[.52,.62,.50]+c+[0,.10,0]; b.add('leaf',q,F,tint=np.clip(np.array((.80,.86,.62))*(.30+.62*np.clip(q[:,1:2],0,1))*(1+.25*fbm(q*5.+seed,2,seed%83)[:,None]),0,1),crease=70)
     return b
 def tuft(seed,lod):
     """long meadow grass bent by the wind"""
@@ -147,20 +149,20 @@ def swan(b,c,a,s=1.,pose=0):
         for i in range(7): f=(i-3)/3; quill((f*.075,.232+.018*r_-.012*f*f,-.52+.03*r_),(f*.34,.16+.10*r_,-1.),.28-.03*abs(f),.058,-.10,i+r_)
     b.merge(q,roty(a),c,s)
 def boat(b,c,a):
-    q=Builder(); n=21; t=np.linspace(-1,1,n); L=2.35; prof=np.array([(0,-.30),(.30,-.27),(.55,-.12),(.70,.10),(.76,.34)]); hw=np.clip(1-np.abs(t)**2.6,0,1)**.75; sh=.24*np.abs(t)**2.2; rk=.20*np.abs(t)**3
+    q=Builder(); n=41; t=np.linspace(-1,1,n); t=np.sign(t)*(1-(1-np.abs(t))**1.35); L=2.35; prof=np.array([(0,-.30),(.30,-.27),(.55,-.12),(.70,.10),(.76,.34)]); hw=np.clip(1-np.abs(t)**2.6,0,1)**.75; sh=.24*np.abs(t)**2.2; rk=.20*np.abs(t)**3
     for sg in (-1,1):
         for off,fl in ((0,False),(.035,True)):
-            P=np.array([[ (sg*max((x-off)*w,0),y+s+k*(1-(y+.3)/.64)+off,z*L) for z,w,s,k in zip(t,hw,sh,rk)] for x,y in prof]).reshape(-1,3); F=grid_faces(5,n); q.add('hull' if not fl else 'oak',P,F if (sg<0)!=fl else F[:,::-1],crease=30,tint=(1,1,1) if not fl else (.95,.86,.74))
+            P=np.array([[ (sg*max(x*w-off,0),y+s+k*(1-(y+.3)/.64)+off,z*L) for z,w,s,k in zip(t,hw,sh,rk)] for x,y in prof]).reshape(-1,3); F=tri4(grid_faces(5,n)); q.add('hull' if not fl else 'oak',P,F if (sg<0)!=fl else F[:,::-1],crease=30,tint=(1,1,1) if not fl else (.95,.86,.74))
         rail=np.array([(sg*.78*w,.35+s,z*L) for z,w,s in zip(t,hw,sh)]); P,F,U=sweep(rail,rect(.07,.05,.012),up=(0,1,0)); q.add('gold',P,F,U,crease=30)
-    side=lambda y,z: np.interp(y-.24*np.abs(z/L)**2.2,[-.30,-.27,-.12,.10,.34],[0,.30,.55,.70,.76])*np.interp(z/L,t,hw)                          # half breadth of the hull at a height
+    side=lambda y,z: np.interp((y-.24*np.abs(z/L)**2.2-.10625*np.abs(z/L)**3)/(1-.3125*np.abs(z/L)**3),[-.30,-.27,-.12,.10,.34],[0,.30,.55,.70,.76])*np.interp(z/L,t,hw)                          # half breadth of the hull at a height
     in_=lambda y,z,h: min(side(y,z-h),side(y,z),side(y,z+h))                                                    # the narrower end of a piece decides its length
     for z in (-1.15,0.1,1.2): w=in_(.225,z,.15)-.040; P,F,_=box((0,.25,z),(2*w,.045,.30),.010); q.add('oak',P,F,crease=30,tint=(.95,.88,.78)); [q.add('oak',*box((sg*(in_(.18,z,.21)-.075),.205,z),(.07,.05,.42),.008)[:2],crease=30,tint=(.8,.72,.62)) for sg in (-1,1)]
-    m=9; zz=np.linspace(-2.18,2.18,41); hb=np.array([side(-.035+.10*abs(z/L)**3,z) for z in zz])-.020                                                             # bottom boards lie above the waterline and run out to the planking
+    m=9; zz=np.linspace(-1.74,1.74,41); hb=np.maximum(np.array([side(-.055+.10*abs(z/L)**3,z) for z in zz])-.045,.004)                                                             # bottom boards lie above the waterline and run out to the planking
     for i in range(m): a0_,c_=-1+2*i/m,-1+2*(i+1)/m-.022; P=np.vstack([np.c_[a0_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz],np.c_[c_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),np.c_[P[:,0],P[:,2]],crease=30,tint=jit((.84,.76,.66),.10))
     P=np.vstack([np.c_[-hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz],np.c_[hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),crease=30,tint=(.18,.15,.13))
     for z in (-1.6,-.55,.65,1.65): Q=np.array([(-.02,-.02),(-.10,.12),(-.20,.30)]); [bar(q,'oak',(sg*(in_(-.045,z,.03)-.062),-.02,z),(sg*(in_(.10,z,.03)-.070),.10,z),.022,5) or bar(q,'oak',(sg*(in_(.10,z,.02)-.062),.10,z),(sg*(in_(.33,z,.02)-.062),.33,z),.022,5) for sg in (-1,1)]
     for sg in (-1,1):                                                                                     # oars shipped: they lie on the three seats, blades over the stern boards
-        p=np.array([sg*.17,.302,1.30]); e=np.array([sg*.20,.302,-1.30]); bar(q,'oak',p,e,.026,8,tint=(1.,.95,.84)); P,F,_=box((sg*.165,.302,1.52),(.15,.024,.50),.010); q.add('oak',P,F,crease=30,tint=(1.,.95,.84)); bar(q,'oak',e,e+[0,0,-.16],.019,7,tint=(.7,.6,.5)); w=side(.35,-.35); bar(q,'iron',(sg*w,.38,-.35),(sg*w,.47,-.35),.014,6); P,F,U=sweep([(sg*w,.47+.055+math.sin(a_)*.055,-.35+math.cos(a_)*.055) for a_ in np.linspace(-.5*math.pi+.5,2.5*math.pi-.5-math.pi,9)],ring(.012,5)); q.add('iron',P,F,U)
+        p=np.array([sg*.17,.302,1.30]); e=np.array([sg*.20,.302,-1.30]); bar(q,'oak',p,e,.026,8,tint=(1.,.95,.84)); P,F,_=box((sg*.165,.302,1.52),(.15,.024,.50),.010); q.add('oak',P,F,crease=30,tint=(1.,.95,.84)); bar(q,'oak',e,e+[0,0,-.16],.019,7,tint=(.7,.6,.5)); w=side(.35,-.35); bar(q,'iron',(sg*w,.36,-.35),(sg*w,.474,-.35),.014,6); P,F,U=sweep([(sg*w,.47+.055+math.sin(a_)*.055,-.35+math.cos(a_)*.055) for a_ in np.linspace(.5*math.pi+.62,2.5*math.pi-.62,11)],ring(.012,5)); q.add('iron',P,F,U)
     P,F,U=sweep([(math.cos(a_)*.05,.50+math.sin(a_)*.05,-2.20) for a_ in np.linspace(0,TAU,13)[:-1]],ring(.011,5),closed=True); q.add('iron',P,F,U); bar(q,'iron',(0,.40,-2.20),(0,.455,-2.20),.013,5)
     b.merge(q,roty(a),c); return c
 def pier(b,lt,H):

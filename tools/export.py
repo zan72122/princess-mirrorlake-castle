@@ -49,7 +49,7 @@ if __name__=='__main__':
     meta=dict(raw['info']); 
     if os.path.exists(f'{W}/princess.pkl'): meta['princess']=dict(tip=pr['tip'],shoulder=pr['shoulder'])
     t=np.load(f'{W}/trees.npz'); r=np.random.default_rng(4); L=[]
-    for k in 'ABCD': a=t[k]; q=np.zeros((len(a),4),np.uint16); q[:,0]=np.round((a[:,0]+4500)/9000*65535); q[:,1]=np.round((a[:,2]+4500)/9000*65535); q[:,2]=np.round(np.clip(a[:,1],0,1500)/1500*65535); q[:,3]=r.integers(0,65536,len(a)); d=np.hypot(a[:,0],a[:,2]); L.append(q[np.argsort(d)])
+    for k in 'ABCD': a=t[k]; q=np.zeros((len(a),4),np.uint16); q[:,0]=np.round((a[:,0]+4500)/9000*65535); q[:,1]=np.round((a[:,2]+4500)/9000*65535); q[:,2]=np.round(np.clip(a[:,1],0,1500)/1500*65535); q[:,3]=r.integers(0,65536,len(a)) if a.shape[1]<4 else np.round(a[:,3]*65535); d=np.hypot(a[:,0],a[:,2]); L.append(q[np.argsort(d)])
     open(f'{OUT}/trees.bin','wb').write(b''.join(q.tobytes() for q in L)); meta['trees']=[len(q) for q in L]
     N=np.load(f'{W}/near.npy'); g=np.clip(N.reshape(384,8,384,8).max((1,3)),0,650); open(f'{OUT}/ground.bin','wb').write(np.round(g*100).astype(np.uint16).tobytes())          # coarse ground height, keeps the camera out of the hills
     man=write(G,f'{OUT}/world'); meta['meshes']=man; json.dump(meta,open(f'{OUT}/world.raw.json','w'),separators=(',',':'),default=float); print('raw',os.path.getsize(f'{OUT}/world.bin')//1024,'KB',len(man),'meshes; land verts',sum(e['nv'] for e in man if e['g'].startswith('land')))

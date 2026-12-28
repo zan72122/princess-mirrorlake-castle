@@ -38,6 +38,7 @@ def hall(b,lt):
     for p,q in (((x0+.2,PZ1+.2),(x0+.2,zb-.1)),((x0+.2,zb-.1),(x1-.2,zb-.1)),((x1-.2,zb-.1),(x1-.2,PZ1+.2))): balustrade(b,p,q,10.12,post0=p[1]>PZ1+1,post1=False,rail=.95)
     # roof: steep hips, dormers, crest, two chimney stacks
     e=.75; ry=PTOP+.25; A=(PX0-e,ry,PZ1+e);Bp=(PX1+e,ry,PZ1+e);C=(PX1+e,ry,PZ0-e);D=(PX0-e,ry,PZ0-e); zc=(PZ0+PZ1)/2; ht=11.6; r0=(PX0+4.4,ry+ht,zc);r1=(PX1-4.4,ry+ht,zc)
+    sl_=ht/(PZ1+e-zc); [open_roof(PX0+u,PZ1+e-1.05,sl_,1.35,2.5) for u in (bay*1.5,bay*5.5)]; [open_roof(PX0+u,PZ1+e-3.0,sl_,.8,1.3) for u in (bay*.75,bay*2.35,bay*4.65,bay*6.25)]
     roof_face(b,A,Bp,r1,r0,seed=1); roof_face(b,C,D,r0,r1,seed=2); roof_face(b,Bp,C,r1,r1,seed=3); roof_face(b,D,A,r0,r0,seed=4); crest(b,r0,r1)
     for p,q in ((A,r0),(Bp,r1),(C,r1),(D,r0)): bar(b,'lead',np.array(p)+[0,.12,0],np.array(q)+[0,.1,0],.12,8)
     for p in (r0,r1): finial(b,p,1.15)
@@ -74,6 +75,7 @@ def pinnacle(b,c,w):
         a=math.pi/4+k*math.pi/2; o=np.array([math.sin(a),0,math.cos(a)])
         for t in (.2,.45,.7): r=w*.62*(1-t)+.03; q=c+o*r+[0,.24+t*(w*3.6-.24),0]; P,F,U=sweep([q,q+o*.10+[0,.10,0],q+o*.18+[0,.06,0]],ring(.05,5),scale=[1.,1.,.4]); b.add('trim',P,F,U,crease=60)
     finial(b,c+[0,w*3.55,0],.42)
+def open_roof(x,z,slope,w,h): hw=w*.39+.18; CUTS.append((x-hw,x+hw,z-(h*.8+.80)/slope,z-.01))                 # the room behind a dormer window, cut out of the main roof before it is slated
 def dormer(b,x,z,y,slope,w,h,order,small=False):
     """little gabled house standing on the roof slope: front wall with window, cheeks, own slates"""
     t=.22; ow=w+.66; W=flat_map((x-ow/2,0,z),(1,0,0)); o=window(b,W,ow/2,y+.35,w*.78,h*.80,order,'round',t=.26,bars=(1,2),s=.6,curtain=not small); gh=ow*.72; ol=[(0,y-.5),(ow,y-.5),(ow,y+h+.35),(ow/2,y+h+.35+gh),(0,y+h+.35)]; wall(b,'trim',W,0,ow,y-.5,y+h+.35,[o],outer=ol,du=1.5,dy=1.5)
@@ -83,6 +85,11 @@ def dormer(b,x,z,y,slope,w,h,order,small=False):
         ev=np.array([x+s*(ow/2+.22),y+h+.35-.22*gh/(ow/2),z+.25]); rd=np.array([x,y+h+.35+gh+.08,z+.25]); eb=ev+[0,0,-dz-.35]; rb=rd+[0,0,-dr]; roof_face(b,*((ev,eb,rb,rd) if s>0 else (eb,ev,rd,rb)),L=.34,tile=.36,seed=int(abs(x)*7)+s+1)
         P,F,U=sweep([ev+[0,.02,.02],rd+[0,.02,.02]],rect(.12,.20,.02),up=(0,0,1)); b.add('trim',P,F,U,crease=30)
     bar(b,'lead',rd+[0,.08,0],rd+[0,.08,-dr],.07,6); finial(b,rd+[0,.05,-.05],.42)
+    nn=norm(np.array([0,1.,slope])); dn=norm(np.array([0,-slope,1.])); X=np.array([x-ow/2-.09,x+ow/2+.09])                                                 # lead apron: turned up against the wall, dressed down over the slates
+    P=np.array([[(q,y+.17,z+.012) for q in X],[(q,y+.115,z+.030) for q in X],*[[tuple(np.array([q,y,z])+dn*s_+nn*o_) for q in X] for s_,o_ in ((.05,.088),(.30,.088),(.315,.080),(.315,.02))]]).reshape(-1,3); b.add('lead',P,orient_up(P,grid_faces(6,2)),crease=30,tint=(.46,.55,.60),tess=.5)
+    tm=(h+.35-.24*math.hypot(1,slope)*.5-.30)/slope/dz
+    for s in (-1,1):                                                                                                                                         # soakers along the cheeks, ending under the eaves
+        P=np.array([[np.array([x+s*(ow/2+a_),y,z])-dn*t_*(dz*math.hypot(1,slope))+nn*o_ for a_,o_ in ((.006,.24),(.006,.088),(.11,.088),(.115,.03))] for t_ in (-.02,.5*tm,tm)]).reshape(-1,3); b.add('lead',P,orient_up(P,grid_faces(3,4)),crease=30,tint=(.46,.55,.60))
 def vault(b,lt):
     """loggia: marble floor, groin vault on ribs, back wall with doors, benches, hanging lanterns"""
     z1,z0=PZ1-.95,PZ1-8.0; w=PX1-PX0; bay=w/7; ys=T0+4.05; H=2.25; n=25; m=25
@@ -136,7 +143,7 @@ def lucarne(b,c,a,y,r,order):
     R=roty(a); q=Builder(); fz=.20; W=flat_map((-.55,0,fz),(1,0,0)); o=window(q,W,.55,.25,.55,.95,order,'round',t=.2,bars=(0,1),s=.4,sill=False,curtain=False); wall(q,'trim',W,0,1.1,-.66,1.35,[o],outer=[(0,-.66),(1.1,-.66),(1.1,1.3),(.55,2.15),(0,1.3)],du=2,dy=2); o2=offset(np.asarray(o),.05); q2,T2=cdt([o2],[]); q.add('room',W(q2[:,0],q2[:,1],np.full(len(q2),-.17)),T2,q2,w=order,tint=(1.1,1.05,1.))          # the drum of the spire runs close behind: the lit room is only a hand deep
     for s in (-1,1): P=np.array([(s*.55,-.66,fz),(s*.55,1.3,fz),(s*.55,1.3,-1.3),(s*.55,-.66,-.5)]); q.add('trim',P,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)])); A=np.array([(s*.70,1.12,.14+fz),(0,2.28,.14+fz),(0,2.28,-2.),(s*.70,1.12,-1.5)]); q.add('slate',A,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)]),tint=(.35,.5,.55)); q.add('slate',A-[s*.03,.05,0],np.array([(0,1,2),(0,2,3)])[:,::-1] if s<0 else np.array([(2,1,0),(3,2,0)])[:,::-1],tint=(.2,.3,.34))
     finial(q,np.array([0,2.22,.05+fz]),.35); k=.24/3.4/.70; X=np.linspace(-.60,.60,13)                                                                       # apron dressed down over the slates, following the cone
-    P=np.array([[ (x,y_,math.sqrt((r*(1-k*y_))**2-x*x)-r+o) for x in X] for y_,o in ((-.40,.02),(-.42,.070),(-.74,.075),(-.77,.085),(-.78,.02))]).reshape(-1,3); q.add('lead',P,grid_faces(5,13)[:,::-1],crease=40,tint=(.46,.55,.60)); b.merge(q,R,c+[math.sin(a)*r,y,math.cos(a)*r])
+    P=np.array([[ (x,y_,math.sqrt((r*(1-k*y_))**2-x*x)-r+o) for x in X] for y_,o in ((-.40,.02),(-.42,.094),(-.74,.098),(-.77,.104),(-.78,.02))]).reshape(-1,3); q.add('lead',P,grid_faces(5,13)[:,::-1],crease=40,tint=(.46,.55,.60)); b.merge(q,R,c+[math.sin(a)*r,y,math.cos(a)*r])
 def bell(b,c):
     P,F,U=lathe([(.95,-1.55),(1.02,-1.50),(.98,-1.40),(.80,-1.10),(.66,-.70),(.60,-.35),(.50,-.12),(.30,-.02),(0,0)],28,cum=True); b.add('bronze',P+c,F,U,crease=40); b.add('bronze',P*[.9,.96,.9]+c,F[:,::-1],U,crease=40)
     for y,r in ((-1.28,.93),(-.55,.655),(-.45,.64)): P,F,U=sweep([(math.sin(a)*r,y,math.cos(a)*r) for a in np.linspace(0,TAU,28,endpoint=False)],ring(.022,5),closed=True); b.add('bronze',P+c,F,U,crease=60)
@@ -156,15 +163,15 @@ def chapel(b,lt):
     n=5; r=d/2; A=[(x1+math.sin(a)*r*1.06,zc+math.cos(a)*r) for a in np.linspace(0,math.pi,n+1)]
     for i in range(n):
         p,q=np.array(A[i]),np.array(A[i+1]); L=np.linalg.norm(q-p); S=flat_map((p[0],0,p[1]),(q[0]-p[0],0,q[1]-p[1])); H=[window(b,S,L/2,y0+3.4,1.05,6.4,G(4,.75+.04*i),'gothic',t=.55,bars=(1,4),curtain=False,warm=1.15)]; wall(b,'ashlar',S,0,L,y0-1.5,yt,H,du=1.1,dy=1.2); roof_face(b,(p[0]+(p[0]-x1)*.12,yt+.2,p[1]+(p[1]-zc)*.12),(q[0]+(q[0]-x1)*.12,yt+.2,q[1]+(q[1]-zc)*.12),(x1-.6,yt+gh,zc),(x1-.6,yt+gh,zc),seed=30+i)
-    R=[(x0,z1),(x1,z1)]+A[1:-1]+[(x1,z0),(x0,z0)]; band(b,R,yt,CORN); band(b,R,y0+2.6,STRING,door=(x0,zc,1.42)); roof_face(b,(x0-.4,yt+.2,z1+.55),(x1,yt+.2,z1+.55),(x1-.6,yt+gh,zc),(x0-.4,yt+gh,zc),seed=36); roof_face(b,(x1,yt+.2,z0-.55),(x0-.4,yt+.2,z0-.55),(x0-.4,yt+gh,zc),(x1-.6,yt+gh,zc),seed=37); crest(b,(x0-.4,yt+gh+.05,zc),(x1-.6,yt+gh+.05,zc)); finial(b,(x1-.6,yt+gh,zc),1.2)
+    R=[(x0,z1),(x1,z1)]+A[1:-1]+[(x1,z0),(x0,z0)]; band(b,R,yt,CORN); band(b,R,y0+2.6,STRING,door=(x0,zc,1.42)); roof_face(b,(x0-.4,yt+.2,z1+.55),(x1,yt+.2,z1+.55),(x1-.6,yt+gh,zc),(x0-.4,yt+gh,zc),seed=36); roof_face(b,(x1,yt+.2,z0-.55),(x0-.4,yt+.2,z0-.55),(x0-.4,yt+gh,zc),(x1-.6,yt+gh,zc),seed=37); [crest(b,(p_,yt+gh+.05,zc),(q_,yt+gh+.05,zc)) for p_,q_ in ((x0-.4,x0+8-.90),(x0+8+.90,x1-.6))]; finial(b,(x1-.6,yt+gh,zc),1.2)
     c=np.array([x0+8.,yt+gh-1.6,zc]); P,F,_=box(c+[0,.8,0],(1.7,2.6,1.7),.05); b.add('lead',P,F,crease=30)            # flèche
     for i in range(8): a=TAU*(i+.5)/8; bar(b,'trim',c+[math.sin(a)*.72,2.,math.cos(a)*.72],c+[math.sin(a)*.72,4.6,math.cos(a)*.72],.09,6)
-    course(b,c,.80,4.6,STRING,16); course(b,c,.80,2.1,STRING,16); cone_roof(b,c,[(1.12,4.7),(.86,5.4),(.42,8.6),(.07,13.2)],L=.34,tile=.30,seed=38); finial(b,c+[0,13.2,0],1.)
+    course(b,c,.80,4.6,STRING,16); course(b,c,.80,2.1,STRING,16); cone_roof(b,c,[(1.12,4.7),(.86,5.4),(.42,8.6),(.07,13.2)],L=.26,tile=.155,seed=38,th=.024); finial(b,c+[0,13.2,0],1.)
 def wing(b,lt):
     x0,x1,z0,z1=-33.,-15.,6.,14.5; y0,yt=2.,14.2; w=x1-x0; S=flat_map((x0,0,z1),(1,0,0)); H=[]
     for i in range(5): u=w*(i+.5)/5; H.append(window(b,S,u,4.9,1.15,2.5,G(1,.1+.15*i),'round',bars=(1,3))); H.append(window(b,S,u,9.7,1.2,2.8,G(1,.2+.15*((i*2)%5)),'gothic',bars=(1,3)))
     wall(b,'ashlar',S,0,w,y0-3,yt,H,du=1.2,dy=1.2); S=flat_map((x1,0,z0),(-1,0,0)); H=[window(b,S,w*(i+.5)/5,9.7,1.1,2.4,G(1,.25+.13*i),'round') for i in range(1,5)]; wall(b,'ashlar',S,0,w,y0-1,yt,H,du=1.2,dy=1.2); S=flat_map((x0,0,z0),(0,0,1)); wall(b,'ashlar',S,0,z1-z0,y0-3,yt,[window(b,S,4.2,9.7,1.1,2.4,G(1,.8),'round')],du=1.2,dy=1.2)
-    R=[(x0,z1),(x1,z1),(x1,z0),(x0,z0)]; band(b,R,8.6,STRING); band(b,R,yt,CORN); e=.6; zc=(z0+z1)/2; ry=yt+.2; ht=7.8; A=(x0-e,ry,z1+e);B=(x1+.05,ry,z1+e);C=(x1+.05,ry,z0-e);D=(x0-e,ry,z0-e); r0=(x0+3.,ry+ht,zc); r1=(x1+.05,ry+ht,zc); roof_face(b,A,B,r1,r0,seed=41); roof_face(b,C,D,r0,r1,seed=42); roof_face(b,D,A,r0,r0,seed=43); crest(b,r0,(x1-.3,ry+ht,zc)); finial(b,r0,1.); sl=ht/(z1+e-zc)
+    R=[(x0,z1),(x1,z1),(x1,z0),(x0,z0)]; band(b,R,8.6,STRING); band(b,R,yt,CORN); e=.6; zc=(z0+z1)/2; ry=yt+.2; ht=7.8; A=(x0-e,ry,z1+e);B=(x1+.05,ry,z1+e);C=(x1+.05,ry,z0-e);D=(x0-e,ry,z0-e); r0=(x0+3.,ry+ht,zc); r1=(x1+.05,ry+ht,zc); sl=ht/(z1+e-zc); [open_roof(x0+4.8+5.4*i,z1+e-.75,sl,1.0,1.7) for i in range(2)]; roof_face(b,A,B,r1,r0,seed=41); roof_face(b,C,D,r0,r1,seed=42); roof_face(b,D,A,r0,r0,seed=43); crest(b,r0,(x1-.3,ry+ht,zc)); finial(b,r0,1.); sl=ht/(z1+e-zc)
     for i in range(2): dormer(b,x0+4.8+5.4*i,z1+e-.75,ry+.75*sl,sl,1.0,1.7,G(1,.7+.09*i))
     for p,q in ((A,r0),(D,r0)): bar(b,'lead',np.array(p)+[0,.12,0],np.array(q)+[0,.1,0],.11,8)
 def terrace(b,lt):

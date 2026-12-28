@@ -122,14 +122,26 @@ def scatter(F,N,seen,W):
     from scipy.spatial import cKDTree; kill=np.zeros(len(x),bool)
     for i,j in cKDTree(np.c_[x,z]).query_pairs(1.7):
         if not kill[i]: kill[j]=True
-    return A,B,C,np.c_[x,h,z][~kill]
-def shade(A,N,OUT):
+    D=np.c_[x,h,z][~kill]; dr=rng.random(len(D)); print('low growth',len(D))
+    # thickets: bushes of all sizes grown together, thick in the drifts and at the wood's edge, single ones between
+    n=64000; a=rng.random(n)*math.tau; r=np.sqrt(rng.random(n)*(900.**2-150.**2)+150.**2); cx=np.cos(a)*r; cz=np.sin(a)*r; R_=.4+6.2*rng.random(n)**2.4; f=forest(height(F,N,cx[None],cz[None])[0],np.ones(n),cx,cz); ok=rng.random(n)<.09+.80*ss(.10,.40,fbm(cx/60,cz/60,3,73))+.45*ss(.02,.3,f)*(1-ss(.6,.95,f)); cx,cz,R_=cx[ok],cz[ok],R_[ok]
+    k=np.maximum(1,(R_**2*.62*rng.uniform(.7,1.2,len(R_))).astype(int)); i=np.repeat(np.arange(len(k)),k); a=rng.random(len(i))*math.tau; u=np.sqrt(rng.random(len(i))); x=cx[i]+np.cos(a)*u*R_[i]*1.25; z=cz[i]+np.sin(a)*u*R_[i]*.85; e=3.; h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); rd,_=road_d(x,z)
+    ok=(ny>.60)&(h>1.6)&(h<520)&(samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3)&(rd>4.2)&~((np.abs(x-45)<7)&(z>640)&(z<700)); big=np.clip((1-u)*.9+rng.uniform(-.25,.25,len(u)),0,.999)*np.clip(R_[i]/3.,.45,1)          # tall in the middle of a thicket, low at its edge
+    q=(np.floor(big*389)+rng.uniform(.82,.98,len(big)))/389; D=np.vstack([D,np.c_[x,h,z][ok]]); dr=np.r_[dr,np.clip(q[ok],0,.9999)]; print('with thickets',len(D)); return A,B,C,np.c_[D,dr]
+def low_kind(h,r):
+    """what stands at a low place, and how large: the same rule as in src/trees.js (2 bush, 3 tuft, 4 stone)"""
+    r=np.round(r*65535)/65535; low=np.exp(-np.maximum(0,h-2)/5); t=r*389%1; k=np.where(t<.16+.30*low,4,np.where(t<.52+.25*low,3,2)); return k,np.where(k==4,.35+1.5*r**3,np.where(k==3,.8+.7*r,.75+2.1*r*r))
+def shade(A,N,OUT,D=None):
     """the long shadows of single trees over meadow and shore: skyline with the trees standing on the ground, minus the skyline without them"""
     n=3072; N0=np.maximum(N,0).astype(np.float32); c=NSIZE/n; T_=np.zeros_like(N0); i=np.round((A[:,0]-NX0)/c-.5).astype(int); j=np.round((A[:,2]-NZ0)/c-.5).astype(int); ok=(i>4)&(j>4)&(i<n-5)&(j<n-5)
     for dx in range(-3,4):
         for dz in range(-3,4):
             q=math.hypot(dx,dz)*c
             if q<3.: np.maximum.at(T_,(j[ok]+dz,i[ok]+dx),np.float32(13.5*(1-q/3.3)))
+    if D is not None:                                                                                        # bushes and stones cast theirs too
+        k,s=low_kind(D[:,1],D[:,3]); ok=(k!=3)&(np.abs(D[:,0])<1480)&(np.abs(D[:,2])<1480); x,z,s,t=D[ok,0],D[ok,2],s[ok],np.where(k[ok]==2,.80,.55); i=np.floor((x-NX0)/c).astype(int); j=np.floor((z-NZ0)/c).astype(int)
+        for dx in range(-3,4):
+            for dz in range(-3,4): q=np.hypot(NX0+(i+dx+.5)*c-x,NZ0+(j+dz+.5)*c-z)/(s*.85); w=np.clip(1.15-q**2,0,1)**.5; np.maximum.at(T_,(j+dz,i+dx),np.float32(t*s*w))
     a=horizon(N0,NEAR,AZ); b=horizon(N0+T_,NEAR,AZ); s=SUN[1]/math.hypot(SUN[0],SUN[2]); k=ss(s-.012,s+.012,b)*(1-ss(s-.012,s+.012,a)); from PIL import Image
     im=cv2.resize(cv2.GaussianBlur(k.astype(np.float32),(0,0),.7),(2048,2048),interpolation=cv2.INTER_AREA); Image.fromarray((np.clip(1-im,0,1)*255+.5).astype(np.uint8)).save(f'{OUT}/shade.webp',quality=82,method=4); print('shade',os.path.getsize(f'{OUT}/shade.webp')//1024,'KB',float(im.mean()))
 def save_rgb(a,path,q,size=None):
@@ -158,7 +170,7 @@ def savefog(fa,fl,OUT):
     Image.fromarray((np.clip(fa/1.4,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_a.png'); Image.fromarray((np.clip(fl/.5,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_l.png')
 def sv_up(a,n): return cv2.resize(a,(n,n),interpolation=cv2.INTER_LINEAR)
 if __name__=='__main__':
-    if sys.argv[1]=='trees': W=sys.argv[2]; t0=time.time(); N=np.load(f'{W}/near.npy'); A,B,C,D=scatter(np.load(f'{W}/sim_4096.npy'),N,np.load(f'{W}/seen.npy'),W); np.savez(f'{W}/trees.npz',A=A,B=B,C=C,D=D); shade(A,N,sys.argv[3]); print('trees',len(A),len(B),len(C),len(D),round(time.time()-t0))
+    if sys.argv[1]=='trees': W=sys.argv[2]; t0=time.time(); N=np.load(f'{W}/near.npy'); A,B,C,D=scatter(np.load(f'{W}/sim_4096.npy'),N,np.load(f'{W}/seen.npy'),W); np.savez(f'{W}/trees.npz',A=A,B=B,C=C,D=D); shade(A,N,sys.argv[3],D); print('trees',len(A),len(B),len(C),len(D),round(time.time()-t0))
     elif sys.argv[1]=='fog': d=np.load(f'{sys.argv[2]}/fog.npz'); savefog(d['a'],d['l'],sys.argv[3])
     elif sys.argv[1]=='mesh':
         import pickle; W=sys.argv[2]; t0=time.time(); S=polar_mesh(np.load(f'{W}/sim_4096.npy'),np.load(f'{W}/near.npy'),np.load(f'{W}/seen.npy'),W); print([ (n0,len(f)) for _,f,n0 in S],sum(len(f) for _,f,_ in S),round(time.time()-t0)); pickle.dump(S,open(f'{W}/landmesh.pkl','wb'))

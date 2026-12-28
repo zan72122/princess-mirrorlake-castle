@@ -5,6 +5,9 @@ rng=np.random.default_rng(20261229)
 def jit(c,a): c=np.asarray(c,float); return np.clip(c*(1+rng.uniform(-a,a)+rng.uniform(-a*.35,a*.35,3)),0,1)
 def orient(P,F):
     c=P[F]-P.mean(0); return F if (c[:,0]*np.cross(c[:,1],c[:,2])).sum()>0 else F[:,::-1]
+def orient_up(P,F,d=(0,.7,.7)):
+    """turn every triangle to face the way d points"""
+    F=np.asarray(F); n=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); return np.where(((n@np.asarray(d,float))<0)[:,None],F[:,::-1],F)
 def tri4(F): F=np.asarray(F); return np.vstack([F[:,[0,1,2]],F[:,[0,2,3]]])
 def arch_top(L,u,y0,y1): ys=np.linspace(y0,y1,140); k=inside(np.c_[np.full(140,u),ys],L); return ys[k].max() if k.any() else y0
 def half(L,cu,w,y): us=np.linspace(0,w/2,70); k=inside(np.c_[cu+us*.999,np.full(70,y)],L); return us[k].max() if k.any() else 0
@@ -59,17 +62,34 @@ def window(b,W,cu,y0,w,h,order,kind='round',t=.5,bars=(1,3),s=1.,tracery=False,r
     return o
 # ------------------------------------------------------------------ slate roofs laid tile by tile
 SL=[(.30,.44,.50),(.26,.40,.47),(.34,.46,.52),(.25,.41,.44),(.38,.45,.52),(.31,.38,.47)]
+CUTS=[]                                                                                                    # (x0,x1,z0,z1): rooms of dormers on slopes that fall toward +z; the main roof is left open there. filled by castle.py
+def cut_tile(p0,p1,up,lap):
+    """the parts of one slate that stay outside the rooms: (left share, right share, lap)"""
+    out=[(0.,1.,lap)]
+    if abs(p1[0]-p0[0])<.05 or up[2]>-.05: return out
+    for x0,x1,z0,z1 in CUTS:
+        zb=p0[2]; new=[]
+        for a,c,l in out:
+            zt=zb+up[2]*l; xa,xc=p0[0]+(p1[0]-p0[0])*a,p0[0]+(p1[0]-p0[0])*c
+            if min(xa,xc)>=x1 or max(xa,xc)<=x0 or zt>=z1 or zb<=z0: new.append((a,c,l)); continue
+            s=sorted(((x-p0[0])/(p1[0]-p0[0])) for x in (x0,x1)); m0,m1=max(a,s[0]),min(c,s[1])
+            if m0-a>.02: new.append((a,m0,l))
+            if c-m1>.02: new.append((m1,c,l))
+            if zb>z1+.02: new.append((m0,m1,(zb-z1)/-up[2]))                                                 # a slate in front of the wall ends at the wall
+        out=new
+    return out
 def slates(b,rows,mat='slate',seed=0,th=.035):
     """rows: list of (left point, right point, up vector to the next row, normal, tile count)"""
-    r=np.random.default_rng(seed); P=[];F=[];T=[];U=[];o=0
+    r=np.random.default_rng(seed); P=[];F=[];T=[];U=[]
+    def lay(p0,p1,up,nn,u,dy,lift,k,lap,c,ou,l,q,wd):
+        o=len(P); ln=np.linalg.norm(up)*lap; P.extend([p0+u*dy+nn*(lift+k),p1+u*dy+nn*(lift-k),p1+up*lap+nn*.004,p0+up*lap+nn*.004,p0+u*dy+nn*(lift+k-th),p1+u*dy+nn*(lift-k-th)]); F.extend([(o,o+1,o+2),(o,o+2,o+3),(o+4,o+5,o+1),(o+4,o+1,o)]); T.extend([c]*6); x0=l*wd; x1=q*wd; U.extend([(ou[0]+x0,ou[1]),(ou[0]+x1,ou[1]),(ou[0]+x1,ou[1]+ln),(ou[0]+x0,ou[1]+ln),(ou[0]+x0,ou[1]-.03),(ou[0]+x1,ou[1]-.03)])
     for j,(A,B,up,nn,n) in enumerate(rows):
         off=.5 if j%2 else 0.; lap=1.42 if j<len(rows)-1 else 1.02; e=np.r_[0,(np.arange(1,n+(1 if off else 0))-off)/n,1]; a=norm(B-A); wd=np.linalg.norm(B-A)
         for i in range(len(e)-1):
             l,q=e[i],e[i+1]
             if (q-l)*wd<.05: continue
-            g=.012/wd; lift=th*1.3+r.uniform(0,.014); dy=r.uniform(-.014,.014); u=norm(up); ln=np.linalg.norm(up)*lap; p0=A+(B-A)*(l+g); p1=A+(B-A)*(q-g); k=r.uniform(-.012,.012)
-            pts=[p0+u*dy+nn*(lift+k),p1+u*dy+nn*(lift-k),p1+up*lap+nn*.004,p0+up*lap+nn*.004,p0+u*dy+nn*(lift+k-th),p1+u*dy+nn*(lift-k-th)]
-            P+=pts; F+=[(o,o+1,o+2),(o,o+2,o+3),(o+4,o+5,o+1),(o+4,o+1,o)]; c=np.clip((np.array(SL[r.integers(6)])*.45+np.mean(np.array(SL),0)*.55)*r.uniform(.90,1.10)*1.25,0,1); T+=[c]*6; ou=r.uniform(0,3,2); x0=l*wd;x1=q*wd; U+=[(ou[0]+x0,ou[1]),(ou[0]+x1,ou[1]),(ou[0]+x1,ou[1]+ln),(ou[0]+x0,ou[1]+ln),(ou[0]+x0,ou[1]-.03),(ou[0]+x1,ou[1]-.03)]; o+=6
+            g=.012/wd; lift=th*1.3+r.uniform(0,.014); dy=r.uniform(-.014,.014); u=norm(up); p0=A+(B-A)*(l+g); p1=A+(B-A)*(q-g); k=r.uniform(-.012,.012); c=np.clip((np.array(SL[r.integers(6)])*.45+np.mean(np.array(SL),0)*.55)*r.uniform(.90,1.10)*1.25,0,1); ou=r.uniform(0,3,2)
+            for sa,sb,lp in (cut_tile(p0,p1,up,lap) if CUTS else ((0.,1.,lap),)): lay(p0+(p1-p0)*sa,p0+(p1-p0)*sb,up,nn,u,dy,lift,k,lp,c,ou,l+(q-l)*sa,l+(q-l)*sb,wd)
     if P: b.add(mat,np.array(P),np.array(F),np.array(U),tint=np.array(T),crease=25)
 def roof_face(b,A,B,C,D,L=.46,tile=.5,seed=0,tint=(.2,.3,.34)):
     """A,B along the eave (left to right seen from outside), C,D along the ridge above B,A; triangle when C==D"""
@@ -81,24 +101,29 @@ def roof_face(b,A,B,C,D,L=.46,tile=.5,seed=0,tint=(.2,.3,.34)):
     e=norm(B-A)
     if L>.4: i_=norm(np.array([n[0],0,n[2]]))*-1.; Q=np.array([A,B,B+i_*.95,A+i_*.95])-[0,.045,0]; f=np.array([(0,1,2),(0,2,3)]); f=f if np.cross(Q[1]-Q[0],Q[2]-Q[0])[1]<0 else f[:,::-1]; b.add('oak',Q,f,tint=(.50,.44,.40),tess=1.4)          # boarded eave, closed back to the wall
     P,F,U=sweep([A-n*.02-e*.02,B-n*.02+e*.02],rect(.13,.12,.03)); b.add('lead',P,F,U,crease=30)
-    slates(b,R,seed=seed); Q=np.array([A,B,C,D])-n*.075; b.add('oak',Q,np.array([(2,1,0),(3,2,0)]) if np.linalg.norm(C-D)>1e-3 else np.array([(2,1,0)]),tint=(.50,.44,.40)); P=np.array([A,B,C,D])-n*.05; b.add('slate',P,np.array([(0,1,2),(0,2,3)]) if np.linalg.norm(C-D)>1e-3 else np.array([(0,1,2)]),tint=tint)
-    b.add('oak',P[[0,1,2,3]]-n*.06,np.array([(2,1,0),(3,2,0)]) if np.linalg.norm(C-D)>1e-3 else np.array([(2,1,0)]),tint=(.6,.55,.5))
+    slates(b,R,seed=seed); tri=np.array([(0,1,2),(0,2,3)]) if np.linalg.norm(C-D)>1e-3 else np.array([(0,1,2)]); V=np.array([A,B,C,D]); ex=norm(B-A); ey=norm((D-A)-ex*np.dot(D-A,ex)); H=[]
+    if CUTS and abs(ex[0])>.95 and ey[2]<-.05:
+        for x0,x1,z0,z1 in CUTS:
+            q=[((x-A[0])/ex[0],(z-A[2])/ey[2]) for x,z in ((x0,z1),(x1,z1),(x1,z0),(x0,z0))]
+            if A[2]>z1>D[2] and min(A[0],B[0])<x0 and x1<max(A[0],B[0]): H.append(np.array(q))
+    if H: q=np.c_[(V-A)@ex,(V-A)@ey]; q=q[:3] if len(tri)==1 else q; P2,tri=cdt([q,*H],[]); V=A+P2[:,:1]*ex+P2[:,1:]*ey; tri=tri if np.dot(np.cross(V[tri[0][1]]-V[tri[0][0]],V[tri[0][2]]-V[tri[0][0]]),n)>0 else tri[:,::-1]
+    b.add('oak',V-n*.075,tri[:,::-1],tint=(.50,.44,.40)); b.add('slate',V-n*.05,tri,tint=tint); b.add('oak',V-n*.11,tri[:,::-1],tint=(.6,.55,.5))
 def bar(b,mat,p,q,r=.09,n=6,**k): P,F,U=sweep([p,q],ring(r,n)); b.add(mat,P,F,U,crease=40,**k)
 def crest(b,p,q,step=.42,h=.38):
     """lead roll with a row of small gilt lilies along the ridge"""
     p=np.asarray(p,float);q=np.asarray(q,float); bar(b,'lead',p,q,.13,8); L=np.linalg.norm(q-p); n=int(L/step); d=(q-p)/L; s=np.cross(d,(0,1,0))
     for i in range(n+1): c=p+d*L*i/max(n,1)+[0,.1,0]; k=1.5 if i%4==0 else 1.; P=np.array([c-d*.03+s*.02,c+d*.03+s*.02,c+d*.03-s*.02,c-d*.03-s*.02,c+[0,h*.62*k,0]-d*.10,c+[0,h*k,0],c+[0,h*.62*k,0]+d*.10,c+[0,h*.36*k,0]]); b.add('gold',P,np.array([(0,7,1),(1,7,2),(2,7,3),(3,7,0),(7,6,5),(7,5,4),(6,7,5),(5,7,4)]),crease=5)
-def cone_roof(b,c,prof,L=.40,tile=.42,seed=0):
+def cone_roof(b,c,prof,L=.40,tile=.42,seed=0,th=.035):
     c=np.asarray(c,float); p=np.asarray(prof,float); d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; m=int((d[-1]-.35)/L); r_=np.random.default_rng(seed); P=[];F=[];T=[];U=[];o=0
     f=lambda q:(np.interp(q,d,p[:,0]),np.interp(q,d,p[:,1]))
-    e0,y_=p[0]; r1_,y1_=f(min(1.2,d[-1]*.3)); Q,G,V=lathe([(e0-.01,y_-.045),(e0+.075,y_-.03),(e0+.085,y_+.02),(e0+.03,y_+.035)],max(20,int(e0*12))); b.add('lead',Q+c,G,V,crease=30); Q,G,V=lathe([(r1_-.03,y1_-.02),(e0,y_-.03)],max(20,int(e0*12))); b.add('oak',Q+c,G[:,::-1],V,tint=(.50,.44,.40)); b.add('oak',Q+c,G,V,tint=(.50,.44,.40))   # drip edge and boarding under the lowest tiles
+    e0,y_=p[0]; r1_,y1_=f(min(1.2,d[-1]*.3)); Q,G,V=lathe([(e0-.01,y_-.045),(e0+.075,y_-.03),(e0+.085,y_+.02),(e0+.03,y_+.035)],max(20,int(e0*12))); b.add('lead',Q+c,G,V,crease=30); kn=[(q[0]-.03,q[1]-.02) for q,s_ in zip(p,d) if 0<s_<min(1.2,d[-1]*.3)-.05]; Q,G,V=lathe([(r1_-.03,y1_-.02),*kn[::-1],(e0,y_-.03)],max(20,int(e0*12)) if th>.03 else 44); b.add('oak',Q+c,G[:,::-1],V,tint=(.50,.44,.40)); b.add('slate',Q+c,G,V,tint=(.2,.3,.34))   # drip edge and boarding under the lowest tiles
     for j in range(m):
         r0,y0=f(j*L); r1,y1=f(min((j+1.42)*L,d[-1])); n=max(7,int(round(TAU*r0/tile))); sl=norm(np.array([r1-r0,y1-y0])); nr,ny=sl[1],-sl[0]
         if nr<0: nr,ny=-nr,-ny
         for i in range(n):
-            a0=TAU*(i+(.5 if j%2 else 0)+.02)/n; a1=a0+TAU*.96/n; lf=.045+r_.uniform(0,.014); k=r_.uniform(-.01,.01); pt=lambda a,r,y,h: c+[math.sin(a)*(r+nr*h),y+ny*h,math.cos(a)*(r+nr*h)]
-            P+=[pt(a0,r0,y0,lf+k),pt(a1,r0,y0,lf-k),pt(a1,r1,y1,.004),pt(a0,r1,y1,.004),pt(a0,r0,y0,lf+k-.035),pt(a1,r0,y0,lf-k-.035)]; F+=[(o,o+1,o+2),(o,o+2,o+3),(o+4,o+5,o+1),(o+4,o+1,o)]; cc=np.clip(np.array(SL[r_.integers(6)])*r_.uniform(.78,1.22)*1.25,0,1); T+=[cc]*6; ou=r_.uniform(0,3,2); w=TAU*r0/n; U+=[(ou[0],ou[1]),(ou[0]+w,ou[1]),(ou[0]+w,ou[1]+L*1.4),(ou[0],ou[1]+L*1.4),(ou[0],ou[1]-.03),(ou[0]+w,ou[1]-.03)]; o+=6
-    b.add('slate',np.array(P),np.array(F),np.array(U),tint=np.array(T),crease=25); P,F,U=lathe([(q[0]*.97,q[1]) for q in p],26); b.add('slate',P+c,F,U,tint=(.2,.3,.34))
+            a0=TAU*(i+(.5 if j%2 else 0)+.02)/n; a1=a0+TAU*.96/n; lf=th*1.29+r_.uniform(0,.014)*th/.035; k=r_.uniform(-.01,.01)*th/.035; pt=lambda a,r,y,h: c+[math.sin(a)*(r+nr*h),y+ny*h,math.cos(a)*(r+nr*h)]
+            P+=[pt(a0,r0,y0,lf+k),pt(a1,r0,y0,lf-k),pt(a1,r1,y1,.004),pt(a0,r1,y1,.004),pt(a0,r0,y0,lf+k-th),pt(a1,r0,y0,lf-k-th)]; F+=[(o,o+1,o+2),(o,o+2,o+3),(o+4,o+5,o+1),(o+4,o+1,o)]; cc=np.clip(np.array(SL[r_.integers(6)])*r_.uniform(.78,1.22)*1.25,0,1); T+=[cc]*6; ou=r_.uniform(0,3,2); w=TAU*r0/n; U+=[(ou[0],ou[1]),(ou[0]+w,ou[1]),(ou[0]+w,ou[1]+L*1.4),(ou[0],ou[1]+L*1.4),(ou[0],ou[1]-.03),(ou[0]+w,ou[1]-.03)]; o+=6
+    b.add('slate',np.array(P),np.array(F),np.array(U),tint=np.array(T),crease=25); P,F,U=lathe([(q[0]*.97 if th>.03 else q[0]-.012,q[1]) for q in p],26 if th>.03 else 44); b.add('slate',P+c,F,U,tint=(.2,.3,.34))
     rr,yy=f(m*L-.12); P,F,U=lathe([(rr+.12,yy-.18),(rr+.17,yy-.14),(rr+.15,yy-.04),(rr*.7+.08,yy+.2),(.09,p[-1,1]+.05),(0,p[-1,1]+.06)],16); b.add('gold',P+c,F,U,tint=(.62,.86,.80))
 def finial(b,c,s=1.,vane=None):
     P,F,U=lathe([(0,-.05),(.15,0),(.16,.05),(.07,.12),(.055,.34),(.12,.40),(.13,.46),(.06,.53),(.04,.85),(.10,.92),(.15,1.02),(.15,1.08),(.10,1.18),(.03,1.25),(.022,2.0),(0,2.04)],12,cum=True); b.add('gold',P*s+np.asarray(c),F,U)
