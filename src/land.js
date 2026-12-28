@@ -13,12 +13,12 @@ void grain(vec2 p,float sc,float k,out vec3 c,out vec2 n){ vec2 a=p/sc, b=p/(sc*
   float y=vWP.y, l=log2(max(D,14.)/14.), fl=floor(l), k=l-fl, sc=1.6*exp2(fl);                                                             // grain keeps its size on screen: no tiling far away, no blur near by
   vec3 ca,cb; vec2 na,nb; vec2 pv=abs(N.x)>abs(N.z)?vec2(vWP.z,y):vec2(vWP.x,y); float steep=smoothstep(.80,.55,N.y); grain(xz,sc,k,ca,na); grain(pv,sc,k,cb,nb); vec3 rc=mix(ca,cb,steep); vec2 rn=mix(na,nb,steep);
   float f1=fbm2(xz*.0031), f2=fbm2(xz*.021+f1*3.), f3=fbm2(xz*.0009+4.), lum=dot(rc,vec3(.33))/.36; 
-  vec3 T1=normalize(cross(N,vec3(0.,0.,1.))), B1=cross(T1,N); float amp=mix(.35,.95,steep); vec3 Nd=normalize(N+(T1*rn.x+B1*rn.y)*amp*.8);
+  vec3 T1=normalize(cross(N,vec3(0.,0.,1.))), B1=cross(T1,N); float amp=mix(.35,.95,steep)*(1.-smoothstep(3000.,9000.,D)*.7); vec3 Nd=normalize(N+(T1*rn.x+B1*rn.y)*amp*.8);
   vec3 bed=mix(vec3(.205,.185,.180),vec3(.285,.235,.205),smoothstep(.35,.70,fbm2(vec2(y*.011+f1*2.5,f3*2.)))); vec3 rock=bed*(.45+.62*lum)*(.80+.45*f2); rock=mix(rock,rock*vec3(.86,.92,1.02),smoothstep(700.,1600.,y));
-  vec3 grass=mix(vec3(.070,.088,.030),vec3(.128,.118,.046),smoothstep(.35,.72,f2+.25*(f1-.5)))*(.62+.55*lum); vec3 scree=vec3(.27,.245,.225)*(.5+.6*lum); float al=smoothstep(1000.,1450.,y+260.*(f1-.5));
-  float turf=smoothstep(.58,.74,Nd.y+.18*(f2-.5))*(1.-al); vec3 c=mix(rock,mix(scree,grass,smoothstep(.62,.80,N.y+.2*(f1-.5))),turf);
+  vec3 grass=mix(vec3(.052,.074,.024),mix(vec3(.105,.108,.036),vec3(.150,.112,.050),smoothstep(.45,.75,f1)),smoothstep(.35,.72,f2+.25*(f1-.5)))*(.62+.55*lum); vec3 scree=vec3(.27,.245,.225)*(.5+.6*lum); float al=smoothstep(1000.,1450.,y+260.*(f1-.5));
+  float turf=smoothstep(.52,.70,Nd.y+.18*(f2-.5))*(1.-al), mead=smoothstep(.60,.76,N.y+.30*(f2-.45)); vec3 c=mix(rock,mix(scree,grass,mix(mead,1.,smoothstep(420.,240.,y)*.85)),turf);
   float fo=mp.b, cn=fbm2(xz*.10); vec3 wood=mix(vec3(.020,.034,.021),vec3(.045,.058,.026),smoothstep(.42,.75,fbm2(xz*.012)))*(.55+.95*cn); float fw=smoothstep(.12,.55,fo); c=mix(c,wood,fw*mix(.80,.96,smoothstep(1500.,4200.,D)));
-  float gully=clamp((.86-mp.g)*2.2,-.25,.75); float sn=smoothstep(760.,1330.,y+520.*(f1-.45)+300.*gully+140.*(f2-.5))*smoothstep(.36,.60,N.y+.55*(Nd.y-N.y)+.16*gully+.05*(lum-1.)); sn*=1.-fw; c=mix(c,vec3(.80,.835,.90)*(.93+.07*lum),sn); Nd=normalize(mix(Nd,N,sn*.72));
+  float gully=clamp((.86-mp.g)*2.2,-.25,.75); float ny=N.y+.35*(Nd.y-N.y)+.10*gully+.10*(f2-.5)+.05*(lum-1.); float sn=smoothstep(820.,1500.,y+520.*(f1-.45)+260.*gully+140.*(f2-.5)); sn*=smoothstep(mix(.62,.40,smoothstep(1100.,2300.,y)),mix(.74,.56,smoothstep(1100.,2300.,y)),ny); sn*=1.-fw; c=mix(c,vec3(.80,.835,.90)*(.93+.07*lum),sn); Nd=normalize(mix(Nd,N,sn*.72));
   float sh=1.-smoothstep(.25,1.9,y+.9*(f2-.5)); vec3 peb=mix(vec3(.20,.175,.150),vec3(.30,.26,.215),f2)*(.45+.7*lum); c=mix(c,peb,sh*(1.-steep*.5)*smoothstep(-6.,.2,y)); float wt=1.-smoothstep(.03,.30+.25*f2,y); c*=mix(1.,.46,wt); if(y<0.) c=mix(c,vec3(.075,.085,.060)*(.5+.8*lum),smoothstep(0.,-3.,y));
   gN=Nd; gRo=mix(mix(.96,.62,sn),.28,wt*.8); gSky=mp.g*mp.g*mix(1.,.62+.38*cn,fw); gAO=gSky; gCav=mix(1.,.55+.45*clamp(lum,0.,1.3),.6*(1.-sn)); diffuseColor.rgb=c; gSunV=ridgeSun(vWP+vec3(0.,1.,0.))*mix(1.,.45+.75*cn,fw); }`,
     rough: 'roughnessFactor=gRo;',

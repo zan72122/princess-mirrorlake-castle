@@ -18,7 +18,7 @@ vec3 skyBase(vec3 d,float glow){
 /** nk = number of shells, ratio = growth: shells sit at fixed distances from the eye, so nothing swims or bands when it moves */
 export const AIR = (nk, first, ratio) => /* glsl */`
 uniform sampler2D tFogA,tFogL; uniform vec4 uFogD,uFogH; uniform float uFogK,uSunTan; uniform vec3 uFogShade,uFogSun,uHaze,uHazeB;
-const vec4 FY=vec4(9.,205.,590.,1110.);
+const vec4 FY=vec4(2.5,205.,590.,1110.);
 vec2 airUV(vec2 xz){ return (xz-vec2(-12000.,-16000.))/24000.; }
 vec4 colI(float y){ float a=abs(y); vec4 s=tanh(clamp((a-FY)/uFogH,-8.,8.))+tanh(clamp(FY/uFogH,-8.,8.)); return y<0.?-s:s; }              // the lake mirrors the air too: density is a function of |y|
 void aerial(vec3 ro,vec3 wp,out vec3 T,out vec3 I){

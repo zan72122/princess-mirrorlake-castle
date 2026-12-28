@@ -67,7 +67,7 @@ def polar_mesh(F,N,seen,W):
     import fast_simplification as fs, multiprocessing as mp
     na=3200; k=math.tau/na; r0=95.; nr=int(math.log(15800/r0)/k)
     def sector(s,ns):
-        a=np.arange(s*na//ns,(s+1)*na//ns+1)*k; lr=math.log(r0)+np.arange(nr+1)*k; A,R=np.meshgrid(a,lr); r=np.exp(R); x=np.cos(A)*r; z=np.sin(A)*r; keep=(np.abs(x+0)<11950)&(z>-15950)&(z<7950); y=height(F,N,x,z); vs=samp(seen.astype(np.float32),x,z,FAR)>.2; ok=keep&(y>-5.5)
+        a=np.arange(s*na//ns,(s+1)*na//ns+1)*k; lr=math.log(r0)+np.arange(nr+1)*k; A,R=np.meshgrid(a,lr); r=np.exp(R); x=np.cos(A)*r; z=np.sin(A)*r; keep=(np.abs(x+0)<11950)&(z>-15950)&(z<7950); y=height(F,N,x,z); vs=samp(seen.astype(np.float32),x,z,FAR)>.2; ok=keep&(y>-9.); vs=vs|((y<1.)&(r<1000))
         m,c=A.shape; i,j=np.meshgrid(np.arange(m-1),np.arange(c-1),indexing='ij'); v=(i*c+j); q=ok[:-1,:-1]&ok[1:,:-1]&ok[:-1,1:]&ok[1:,1:]&(vs[:-1,:-1]|vs[1:,1:]); v=v[q]; f=np.vstack([np.c_[v,v+c,v+c+1],np.c_[v,v+c+1,v+1]]); P=np.c_[A.ravel(),R.ravel(),(y/r).ravel()]; u,inv=np.unique(f,return_inverse=True); P=P[u]; f=inv.reshape(-1,3)
         return P,f
     jobs=8; 
@@ -76,7 +76,7 @@ def polar_mesh(F,N,seen,W):
     return S
 def _run(a):
     import fast_simplification as fs
-    P,f=_sector(*a); n0=len(f); t=min(.93,max(.0,1-52000/max(n0,1))); o=P.mean(0); V,G=fs.simplify(((P-o)*1000).astype(np.float32),f.astype(np.int32),target_reduction=t,agg=5); V=V.astype(float)/1000+o; r=np.exp(V[:,1]); return np.c_[np.cos(V[:,0])*r,V[:,2]*r,np.sin(V[:,0])*r],G,n0
+    P,f=_sector(*a); n0=len(f); want=105000 if a[0] in (1,2) else 52000; t=min(.95,max(.0,1-want/max(n0,1))); o=P.mean(0); V,G=fs.simplify(((P-o)*1000).astype(np.float32),f.astype(np.int32),target_reduction=t,agg=5); V=V.astype(float)/1000+o; r=np.exp(V[:,1]); return np.c_[np.cos(V[:,0])*r,V[:,2]*r,np.sin(V[:,0])*r],G,n0
 # ------------------------------------------------------------------ fog pools
 def fogmaps(F,n=512):
     x,z=coords(n); g=cv2.resize(F,(n,n),interpolation=cv2.INTER_AREA); low=cv2.GaussianBlur(g,(0,0),3.2); r=np.hypot(x,z); w=lambda s,sx,sz,o: fbm(x/sx+fbm(x/1700,z/1700,2,s+7)*.7,z/sz,o,s)

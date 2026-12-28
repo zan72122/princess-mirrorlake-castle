@@ -21,7 +21,7 @@ float sunShade(){ float sh=1.;
 `; }
 export const LAMP = { uLampCol: { value: new THREE.Color(1.0, .50, .17) } };
 export const FOGQ = { frag: [18, 60, 1.42], vert: [9, 60, 2.0] };
-const LITAT = 'float litAt(float o){ return smoothstep(0.,.030,uLit*1.035-o); }';
+const LITAT = 'float litAt(float o){ float q=o*7.,g=floor(q+.002); return smoothstep(0.,.016,uLit-(g+.02+(q-g)*.80)/7.); }';                                      // seven groups of windows, one for each lantern on the lake
 const VP = o => /* glsl */`
 attribute vec4 aTint; attribute float aW; varying vec4 vTint; varying vec3 vWP,vWN; varying float vSunV; uniform float uTime,uLit;
 ${o.baked ? 'attribute vec4 bk0,bk1; varying vec4 vBN; varying vec3 vBk;' : ''}
@@ -45,11 +45,12 @@ export function patch(mat, o = {}) {
   mat.onBeforeCompile = s => {
     for (const k in ENV) s.uniforms[k] = ENV[k]; for (const k in LAMP) s.uniforms[k] = LAMP[k]; for (const k in (o.uniforms || {})) s.uniforms[k] = o.uniforms[k];
     let v = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP(o) + (o.vertPars || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vert || '')).replace('#include <project_vertex>', '#include <project_vertex>\n' + VM(o));
-    if (o.vertNormal) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + o.vertNormal); s.vertexShader = v;
+    if (o.vertNormal) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + o.vertNormal); s.vertexShader = v.replace('#include <normal_vertex>', '#include <normal_vertex>\nvNormal+=vec3(1.7e-5,2.3e-5,1.1e-5);');
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FP(o) + (o.fragPars || '')).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uMirror>.5&&vWP.y<-.02) discard;');
     f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.noTint ? '' : 'diffuseColor.rgb*=vTint.rgb;') + (o.baked ? 'gAO=vBN.w; gBent=vBN.xyz;' : '') + 'gSunV=vSunV;\n' + (o.color || ''));
     f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.orm ? 'gCav=texelRoughness.r;' : '') + (o.rough || ''));
     if (o.normalBegin) f = f.replace('#include <normal_fragment_begin>', o.normalBegin);
+    else f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(2e-5,1e-5,3e-5));');
     if (o.normal) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + o.normal);
     f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (o.emissive || ''));
     f = f.replace('#include <lights_fragment_maps>', /* glsl */`
@@ -67,7 +68,7 @@ iblIrradiance+=am; }
 ${o.light || ''}`);
     f = f.replace('#include <aomap_fragment>', '');
     if (o.end) f = f.replace('#include <opaque_fragment>', o.end + '\n#include <opaque_fragment>');
-    f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + (o.fragAir ? '{ vec3 T,I; aerial(cameraPosition,vWP,T,I); gl_FragColor.rgb=gl_FragColor.rgb*T+I; }' : `gl_FragColor.rgb=gl_FragColor.rgb*vT+vI${o.premul ? '*gl_FragColor.a' : ''};`) + ' gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(60.));');
+    f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + (o.fragAir ? '{ vec3 T,I; aerial(cameraPosition,vWP,T,I); gl_FragColor.rgb=gl_FragColor.rgb*T+I; }' : `gl_FragColor.rgb=gl_FragColor.rgb*vT+vI${o.premul ? '*gl_FragColor.a' : ''};`) + ' gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(60.)); if(!(gl_FragColor.r+gl_FragColor.g+gl_FragColor.b<200.)) gl_FragColor.rgb=vec3(.05);');
     f = f.replace('#include <common>\n', '#include <common>\nuniform vec3 uSunColF;\n'); s.uniforms.uSunColF = ENV.uSunCol; s.fragmentShader = f; mat.userData.shader = s;
   };
   mat.customProgramCacheKey = () => o.key || mat.name; return mat;
@@ -82,14 +83,14 @@ export function makeMaterials(tex) {
   const T = (n, rep) => { const o = {}; for (const [k, s] of [['map', 'c'], ['normalMap', 'n'], ['roughnessMap', 'r']]) { const t = tex[n + '_' + s].clone(); t.repeat.set(1 / rep, 1 / rep); t.needsUpdate = true; o[k] = t; } return o; };
   const std = (name, t, rep, p = {}, o = {}) => patch(new THREE.MeshStandardMaterial({ name, ...(t ? T(t, rep) : {}), roughness: 1, metalness: 0, shadowSide: THREE.DoubleSide, ...p }), { baked: true, orm: !!t, key: name, ...o });
   const M = {}, wet = { fragPars: 'float gWet=0.;', rough: 'roughnessFactor=mix(roughnessFactor,.22,gWet*.8);' }, n2 = x => new THREE.Vector2(x, x), leafy = { side: THREE.DoubleSide, roughness: .55 };
-  M.ashlar = std('ashlar', 'ashlar', 4, { normalScale: n2(1.1) }, { color: GRIME, ...wet });
-  M.trim = std('trim', 'trim', 1.6, {}, { color: GRIME, ...wet });
+  M.ashlar = std('ashlar', 'ashlar', 4, { normalScale: n2(1.1), color: new THREE.Color(1.02, 1.06, 1.16) }, { color: GRIME, ...wet });
+  M.trim = std('trim', 'trim', 1.6, { color: new THREE.Color(1.02, 1.05, 1.13) }, { color: GRIME, ...wet });
   M.paving = std('paving', 'paving', 4, {}, { color: 'float gW2=1.-smoothstep(.1,.9,vWP.y); diffuseColor.rgb*=mix(1.,.45,gW2);', rough: 'roughnessFactor=mix(roughnessFactor,.2,gW2*.8);' });
   M.marble = std('marble', 'marble', 2, {}, {});
   M.plaster = std('plaster', 'trim', 1.6, { normalScale: n2(.6) }, { color: 'diffuseColor.rgb*=vec3(1.02,.98,.92);' });
   M.slate = std('slate', 'slate', 1, { color: new THREE.Color(.62, .92, 1.02), normalScale: n2(1.2) }, { color: '{ float b=fbm3(vWP*.22); diffuseColor.rgb*=.62+.75*b; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.12,.80),smoothstep(.55,.8,fbm3(vWP*.7+3.))*.6); }', rough: 'roughnessFactor*=.86;' });
   M.oak = std('oak', 'oak', .8, { color: new THREE.Color(.62, .44, .30) });
-  M.plank = std('plank', 'plank', 1.2, { color: new THREE.Color(.62, .57, .52) }, { bakedSun: true, color: 'float gW2=1.-smoothstep(.05,.40,vWP.y+.18*(n3(vWP*6.)-.5)); diffuseColor.rgb*=mix(1.,.45,gW2);', rough: 'roughnessFactor=mix(roughnessFactor,.25,gW2*.8);' });
+  M.plank = std('plank', 'plank', 1.2, { color: new THREE.Color(.62, .57, .52), normalScale: n2(.55) }, { bakedSun: true, color: 'diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*vec3(1.10,.98,.86),diffuseColor.rgb,.55); diffuseColor.rgb=mix(vec3(.170,.145,.122),diffuseColor.rgb,.50)*(.80+.40*fbm3(vWP*vec3(1.3,1.3,.5))); float gW2=1.-smoothstep(.05,.40,vWP.y+.18*(n3(vWP*6.)-.5)); diffuseColor.rgb*=mix(1.,.45,gW2);', rough: 'roughnessFactor=mix(roughnessFactor,.25,gW2*.8);' });
   M.bark = std('bark', 'bark', .5, { color: new THREE.Color(.55, .42, .34) }); M.birch = std('birch', 'bark', .5, { color: new THREE.Color(1.5, 1.42, 1.32) });
   M.terracotta = std('terracotta', 'terracotta', .5); M.rope = std('rope', 'fabric', .06, { color: new THREE.Color(.42, .34, .22) });
   M.lead = std('lead', null, 1, { color: new THREE.Color(.17, .19, .22), roughness: .52, metalness: .55 }); M.iron = std('iron', null, 1, { color: new THREE.Color(.045, .05, .055), roughness: .5, metalness: .4 });

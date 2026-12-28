@@ -15,17 +15,17 @@ vec3 noised(vec2 x){ vec2 i=floor(x),f=fract(x),u=f*f*f*(f*(f*6.-15.)+10.),du=30
 void main(){
   vec3 P=vWP, Vv=cameraPosition-P; float D=length(Vv); vec3 V=Vv/D; vec2 x=P.xz; float t=uTime;
   // where a breath of air has touched the lake its skin is ruffled; everywhere else it is glass
-  vec2 w=x+26.*vec2(n2(x*.011+3.),n2(x*.012+9.)); float ruf=smoothstep(.535,.70,fbm2(vec2(w.x*.0031,w.y*.0135)+vec2(t*.0016,2.3))); ruf*=smoothstep(26.,120.,length(x-vec2(2.,2.))-22.)*.92; 
+  vec2 w=x+26.*vec2(n2(x*.011+3.),n2(x*.012+9.)); float ruf=smoothstep(.535,.70,fbm2(vec2(w.x*.0031,w.y*.0135)+vec2(t*.0016,2.3))); ruf*=smoothstep(90.,300.,length((x-vec2(2.,60.))*vec2(1.,.55)))*.92; 
   float px=D/(uRes.y*.9)*(1./max(.03,V.y));                                                                                                    // footprint of a pixel along the view: ripples finer than that turn into blur
-  vec2 g=vec2(0.); float a=.0052, f=.55, sp=.35, rough=0.; mat2 R=mat2(.80,.60,-.60,.80), A=mat2(1.); float amp=mix(.42,2.7,ruf);
+  vec2 g=vec2(0.); float a=.0040, f=.55, sp=.35, rough=0.; mat2 R=mat2(.80,.60,-.60,.80), A=mat2(1.); float amp=mix(.20,2.6,ruf);
   for(int i=0;i<5;i++){ A=R*A; vec2 q=A*x; float k=1.-smoothstep(.16,.60,px*f); if(k>0.){ vec3 n=noised(q*f+vec2(t*sp*f,float(i)*17.)); g+=k*(n.yz*A)*a*amp*f; } rough+=(1.-k)*a*f*amp; f*=2.03; a*=.60; sp*=.82; }
   float crest=0.; for(int i=0;i<${NR};i++){ vec4 r=uRing[i], p=uRingP[i]; float age=t-r.z; if(r.w<=0.||age<0.||age>p.z*3.) continue; vec2 o=x-r.xy; float d=length(o); float e=(d-age*p.x)/p.y; if(abs(e)>3.2) continue; float env=exp(-e*e)*r.w*exp(-age/p.z); g+=o/max(d,.05)*env*cos(e*5.2)*min(1.,2.2*p.y/max(px,1e-3)); crest+=p.w*env*max(0.,cos(e*5.2)); }
   vec2 vh=normalize(V.xz), sd=vec2(-vh.y,vh.x); float al=dot(g,vh), sl=dot(g,sd); float nv=max(V.y,.0015); 
-  vec4 pr=uRefM*vec4(P,1.); vec2 uv=pr.xy/pr.w; float s=rough*1.9+.0011; vec2 du=vec2(sl*2.*nv/uFov.x,al*2./uFov.y); float sv=s*2./uFov.y; float near=smoothstep(0.,.05,1.-abs(uv.y*2.-1.));
+  vec4 pr=uRefM*vec4(P,1.); vec2 uv=pr.xy/pr.w; float s=rough*.80+.0003; vec2 du=vec2(sl*2.*nv/uFov.x,al*2./uFov.y); float sv=s*2./uFov.y; float near=smoothstep(0.,.05,1.-abs(uv.y*2.-1.));
   vec3 rf=vec3(0.); float ws=0.; float lod=log2(max(1.,sv*uRes.y*.42)); for(int i=0;i<5;i++){ float o=(float(i)-2.)*.5; float k=exp(-o*o*1.6); vec2 c=uv+du+vec2(0.,-(o+.35*ruf)*sv); c=clamp(c,vec2(.001),vec2(.999)); vec3 z=textureLod(tRef,c,lod).rgb; k/=1.+.06*max(z.r,max(z.g,z.b)); rf+=z*k; ws+=k; } rf/=ws;
   float cs=clamp(nv+abs(al)*.35+s*.9,0.,1.), F=.02+.98*pow(1.-cs,5.); F=mix(F,F*.90,ruf);
   vec2 qx=abs(x); float dep=16.; if(max(qx.x,qx.y)<1499.){ float b=textureLod(tBed,(x+1500.)/3000.,0.).r; dep=b*b*16.; } float sl2=dep*(1.+.7/max(.25,V.y)); vec3 T,I; aerial(cameraPosition,P,T,I); vec3 am=skyLight(vec3(0.,1.,0.))/3.14159;
-  vec3 deep=vec3(.010,.034,.040)*am*1.5+vec3(.020,.034,.028)*uSunCol*.12, shal=vec3(.055,.095,.080)*am*1.2; vec3 body=mix(shal,deep,1.-exp(-dep*.35)); float bt=exp(-sl2*.42)*(1.-smoothstep(1300.,1499.,max(qx.x,qx.y)));
+  vec3 deep=vec3(.010,.034,.040)*am*1.5+vec3(.020,.034,.028)*uSunCol*.12, shal=vec3(.055,.095,.080)*am*1.2; vec3 body=mix(shal,deep,1.-exp(-dep*.35)); float bt=exp(-sl2*.42)*(1.-smoothstep(4.,8.,dep))*(1.-smoothstep(1300.,1499.,max(qx.x,qx.y)));
   vec3 col=F*rf*mix(vec3(1.),vec3(.965,.985,1.0),.6)+(1.-F)*(1.-bt)*(body*T+I); float edge=1.-smoothstep(.0,.05,dep); float alpha=1.-(1.-F)*bt; col+=vec3(1.,.62,.24)*crest*uGlow*T; col*=1.-edge*.35;
   gl_FragColor=vec4(min(col,vec3(40.)),alpha); }` });
     this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.userData.water = true;
