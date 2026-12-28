@@ -35,5 +35,6 @@ if '--write' in sys.argv:
         for i, (s, r, m, w, l) in enumerate(p['targets']):
             v = s[4:] if s.startswith('lab:') else r.split(':')[0] if s == 'pair' else s; n = r.split(':')[-1]; c = C.get(v, {}).get(n); q = p.get('result', [])[i:i + 1]; b = q[0][0] if q else get(f'{R}/eye_before', s, r, m)
             o.append(f"| {s}:{r} | {', '.join(map(str, c)) if c else '深度帯'} | {m} | {W.get(w, w.replace('to:', '→ '))} | {l} | {b} | {q[0][1] if q else ''} | {('動いた' if q[0][2] else '動かない') if q else '未測定'} |")
+        o += [''] + [f"- やり直し{k + 1}：{t['why']}。→ {t['do']}" for k, t in enumerate(p.get('tries', []))]
         o += ['', f"**結果：{p['verdict'] if p.get('done') and p.get('verdict') else ('記録のみ' if p.get('skip') else '未実施')}**" + (f" {p['note']}" if p.get('note') else ''), '']
     open(f'{R}/FIX_PLAN.md', 'w').write('\n'.join(o) + '\n')
