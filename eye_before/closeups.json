@@ -68,5 +68,45 @@
    "dark_share": 0.16,
    "lap_rel": 16.9
   }
+ },
+ "c_face": {
+  "lip_corner_left": {
+   "L": 77.14,
+   "a": 18.58,
+   "b": 35.03,
+   "std": 15.86,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 190.82,
+   "range": 56.0,
+   "dark_share": 0.0,
+   "lap_rel": 1.49
+  },
+  "lip_corner_right": {
+   "L": 64.32,
+   "a": 25.54,
+   "b": 30.54,
+   "std": 21.94,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 156.6,
+   "range": 81.0,
+   "dark_share": 0.0,
+   "lap_rel": 6.81
+  }
+ },
+ "c_hem_side": {
+  "waterline": {
+   "L": 56.38,
+   "a": 9.62,
+   "b": 24.61,
+   "std": 79.15,
+   "specks_bright": 11.86,
+   "specks_dark": 21.71,
+   "mean": 139.41,
+   "range": 197.0,
+   "dark_share": 25.27,
+   "lap_rel": 13.74
+  }
  }
 }
