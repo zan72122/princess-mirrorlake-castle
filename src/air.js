@@ -36,7 +36,9 @@ uniform sampler2D tClouds;
 vec3 skyFull(vec3 d,float disc){
   vec3 c=skyBase(d,1.); float el=asin(clamp(d.y,0.,1.)); vec2 uv=vec2(atan(d.x,d.z)/6.2831853+.5,pow(max(el/1.5707963,1e-5),.55));
   vec2 dx=dFdx(uv),dy=dFdy(uv); if(abs(dx.x)>.5) dx.x-=sign(dx.x); if(abs(dy.x)>.5) dy.x-=sign(dy.x); vec4 k=textureGrad(tClouds,uv,dx,dy); float az=dot(normalize(d.xz+1e-6),uSunH)*.5+.5;
-  vec3 lit=mix(uSky[7]*vec3(1.02,.86,.96),uSky[7],az), kc=lit*k.r*k.r*3.*(.92+.22*az)+uSky[8]*k.g*1.05; float a=k.a*smoothstep(.0,.012,d.y); c=mix(c,kc,a*.94);
+  vec3 lit=mix(uSky[7]*vec3(1.02,.86,.96),uSky[7],az), kc=lit*k.r*k.r*3.*(.92+.22*az)+uSky[8]*k.g*1.05; float a=k.a*smoothstep(.0,.012,d.y);
+  if(a>.004){ vec2 q=d.xz/(d.y+.05)*11.; q=vec2(q.x*.83+q.y*.56,(q.y*.83-q.x*.56)*1.7); float w=1.-smoothstep(.22,.75,length(fwidth(q))); if(w>0.){ float e=(fbm2(q)*.62+fbm2(q*3.1+7.)*.38-.5)*w; a=clamp(a+e*3.9*a*(1.-a),0.,1.); kc*=1.+e*.66; } }                       // torn edges and soft lumps finer than the picture of the clouds can hold
+  c=mix(c,kc,a*.94);
   float g=dot(d,uSun); float q=max(0.,2.-2.*g); c+=uSky[6]*disc*(26.*exp(-q/1.1e-4)+2.4*exp(-q/8.e-4)+.5*exp(-q/6.e-3))*(1.-a*.9); return c; }`;
 /** sunlight that clears the skyline: the horizon map stores the tangent of the ridge seen toward the sun */
 export const RIDGE = /* glsl */`
