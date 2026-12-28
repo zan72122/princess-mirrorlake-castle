@@ -37,15 +37,15 @@ ${o.fragAir ? '' : 'aerial(cameraPosition,vWP,vT,vI);'}
 ${o.vertEnd || ''}`;
 const FP = o => /* glsl */`
 centroid varying vec4 vTint; centroid varying vec3 vWP,vWN; centroid varying float vSunV; uniform float uTime,uLit,uLampK,uMirror,uDawn; uniform vec3 uLampCol;
-${o.baked ? 'centroid varying vec4 vBN; centroid varying vec3 vBk; uniform vec3 uHerP; float gWet=0.;' : ''} ${NOISE} ${SKY} ${SHL}
+${o.baked ? 'centroid varying vec4 vBN; centroid varying vec3 vBk; uniform vec4 uHerP; float gWet=0.;' : ''} ${NOISE} ${SKY} ${SHL}
 ${o.fragAir ? AIR(...FOGQ.frag) : 'centroid varying vec3 vT,vI;'} ${o.ridgeFrag ? RIDGE : ''} ${LITAT} ${WATER}
 float gAO=1.,gCav=1.,gSunV=1.; vec3 gSunE=vec3(0.); vec3 gBent=vec3(0.,1.,0.);`;
 /** stone and wood that stand in the lake: a wet dark foot, green growth at the line, a pale rim of lime where the water used to stand. And the shadow that gathers under her hem on any floor */
 const SHORE = /* glsl */`
-if(vWP.y<.75){ float wn=fbm2(vec2(vWP.x+vWP.z,vWP.y*.5)*1.9)-.5, wl=.27+.20*wn; gWet=1.-smoothstep(wl-.05,wl+.05,vWP.y); vec3 d0=diffuseColor.rgb; diffuseColor.rgb=mix(d0,mix(d0*vec3(1.,.97,.93)*1.12,vec3(.30,.285,.25),.35),.55*smoothstep(.10,.02,abs(vWP.y-wl-.07))*smoothstep(-.18,.10,wn));
- diffuseColor.rgb*=mix(vec3(1.),vec3(.40,.39,.38),gWet); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.043,.017),gWet*.72*smoothstep(.17,.03,vWP.y+.16*(fbm2(vec2(vWP.x-vWP.z,vWP.y)*5.)-.5))); }
+if(vWP.y<.75){ float wn=fbm2(vec2(vWP.x+vWP.z,vWP.y*.5)*1.9)-.5, wl=.31+.20*wn; gWet=1.-smoothstep(wl-.05,wl+.05,vWP.y); vec3 d0=diffuseColor.rgb; diffuseColor.rgb=mix(d0,mix(d0*vec3(1.,.97,.93)*1.12,vec3(.30,.285,.25),.35),.55*smoothstep(.10,.02,abs(vWP.y-wl-.07))*smoothstep(-.18,.10,wn));
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.27,.27,.27),gWet); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.043,.017),gWet*.72*smoothstep(.17,.03,vWP.y+.16*(fbm2(vec2(vWP.x-vWP.z,vWP.y)*5.)-.5))); }
 `, HEM = /* glsl */`
-{ float hy=vWP.y-uHerP.y; if(abs(hy)<.45){ float hr=length(vWP.xz-uHerP.xz), hk=smoothstep(1.10,.60,hr)*smoothstep(.45,.10,abs(hy)); gAO*=1.-.80*hk; gSunV*=1.-.45*smoothstep(.86,.60,hr); } }
+{ float hy=vWP.y-uHerP.y; if(abs(hy)<.45){ vec2 hq=vWP.xz-uHerP.xz, hb=-vec2(sin(uHerP.w),cos(uHerP.w)); float hr=length(hq-hb*clamp(dot(hq,hb),0.,.62)), hk=smoothstep(1.02,.50,hr)*smoothstep(.45,.10,abs(hy)); gAO*=1.-.84*hk; gSunV*=1.-.55*smoothstep(.84,.50,hr); } }
 `;
 /** adds tint, baked light, ridge shadow, harmonics ambient and air to a Standard/Physical material */
 export function patch(mat, o = {}) {
@@ -55,7 +55,7 @@ export function patch(mat, o = {}) {
     if (o.vertNormal) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + o.vertNormal); s.vertexShader = v.replace('#include <normal_vertex>', '#include <normal_vertex>\nvNormal+=vec3(1.7e-5,2.3e-5,1.1e-5);');
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FP(o) + (o.fragPars || '')).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uMirror>.5&&vWP.y<-.02) discard;');
     f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.noTint ? '' : 'diffuseColor.rgb*=vTint.rgb;') + (o.baked ? 'gAO=mix(.17*smoothstep(0.,.10,vBN.w)+.05,1.,pow(max(vBN.w,1e-4),.90)); gBent=vBN.xyz;' : '') + 'gSunV=vSunV;\n' + (o.color || '') + (o.baked ? (['ashlar', 'trim', 'rock', 'plank', 'paving'].includes(mat.name) ? SHORE : '') + HEM : ''));
-    f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.orm ? 'gCav=texelRoughness.r;' : '') + (o.rough || '') + (o.baked ? 'roughnessFactor=mix(roughnessFactor,.24,gWet*.85);' : ''));
+    f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.orm ? 'gCav=texelRoughness.r;' : '') + (o.rough || '') + (o.baked ? 'roughnessFactor=mix(roughnessFactor,.30,gWet*.85*smoothstep(.35,.75,gCav)); gAO*=1.-.35*gWet;' : ''));
     if (o.normalBegin) f = f.replace('#include <normal_fragment_begin>', o.normalBegin);
     else f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(2e-5,1e-5,3e-5));');
     if (o.normal) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + o.normal);
