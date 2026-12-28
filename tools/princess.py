@@ -193,8 +193,6 @@ def hair(b):
         for h in range(3): ph=s*46+k*TAU/3; q=C+X*(np.sin(ph)*.0135*fat)[:,None]+O*((np.sin(2*ph)*.0062+.002)*fat)[:,None]+X*((h-1)*.0032)+O*(-.0010*abs(h-1)); lock(b,q,.0074,.0064,tint=tone()*1.04,taper=(.6,1,1,1,1,1,.8),n=7,flat=O)
     e=C[-1]; d=T[-1]; P,F,U=lathe([(.0088,-.005),(.0112,-.003),(.0112,.003),(.0088,.005)],14,cum=True); b.add('silver',xf(P,np.stack([X[-1],-d,O[-1]],1),e),F,U,crease=40); lily(b,e+O[-1]*.013,O[-1],.0140,n=6,open_=1.05)
     for i in range(16): a=i*2.4; o=(X[-1]*math.cos(a)+O[-1]*math.sin(a)); lock(b,catmull([e,e+d*.022+o*.0062,e+d*.050+o*.0090,e+d*(.078+.016*rng.random())+o*.0025],14),.0040,.0032,tint=tone(),taper=(.6,1.1,1,.05),n=6)
-    for sg in (-1,1):                                                                      # flyaways catch the low sun
-        for i in range(26): r0=hairline(sg*(.2+1.5*rng.random())); r0=norm(r0+[0,.25*rng.random(),0]); p0=onhead(r0,.012); o=norm(r0+[0,.6,-.4]); lock(b,catmull([p0,p0+o*.010+[sg*.004,0,-.010],p0+o*.013+[sg*.012,-.012,-.030],p0+o*.006+[sg*.018,-.040,-.046]],12),.0006,.0005,tint=tone()*1.15,taper=(.6,1,.8,.1),n=4)
 def catmull(p,n):
     p=[np.asarray(v,float) for v in p]; p=[p[0]*2-p[1]]+p+[p[-1]*2-p[-2]]; m=len(p)-3; out=[]
     for t in np.linspace(0,m-1e-6,n): i=int(t); u=t-i; a,b_,c,d=p[i:i+4]; out.append(.5*((2*b_)+(-a+c)*u+(2*a-5*b_+4*c-d)*u*u+(-a+3*b_-3*c+d)*u**3))

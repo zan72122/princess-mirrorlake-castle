@@ -131,6 +131,30 @@
    "range": 75.0,
    "dark_share": 0.0,
    "lap_rel": 6.17
+  },
+  "temple_left": {
+   "L": 62.29,
+   "a": 10.69,
+   "b": 20.16,
+   "std": 48.97,
+   "specks_bright": 119.24,
+   "specks_dark": 390.24,
+   "mean": 152.43,
+   "range": 140.0,
+   "dark_share": 0.0,
+   "lap_rel": 57.69
+  },
+  "temple_right": {
+   "L": 65.24,
+   "a": 12.26,
+   "b": 19.67,
+   "std": 28.14,
+   "specks_bright": 40.65,
+   "specks_dark": 81.3,
+   "mean": 159.98,
+   "range": 95.4,
+   "dark_share": 0.0,
+   "lap_rel": 20.78
   }
  },
  "c_hem_side": {
