@@ -4,7 +4,9 @@ import numpy as np, numba as nb, cv2, math, sys, os, time
 from landform import *
 SUN=np.array([-.8600,.1580,.4852]); SUN/=np.linalg.norm(SUN)                                   # direction to the sun at full sunrise
 AZ=math.atan2(SUN[2],SUN[0])
-def samp(a,x,z,dom): x0,z0,s=dom; n=a.shape[0]; return cv2.remap(a.astype(np.float32),((x-x0)/s*n-.5).astype(np.float32),((z-z0)/s*n-.5).astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+def samp(a,x,z,dom):
+    if x.shape[-1]>30000: n=x.size; m=(n+4095)//4096*4096; f=lambda q: np.pad(q.reshape(-1),(0,m-n),mode='edge').reshape(-1,4096); return samp(a,f(x),f(z),dom).reshape(-1)[:n].reshape(x.shape)
+    x0,z0,s=dom; n=a.shape[0]; return cv2.remap(a.astype(np.float32),((x-x0)/s*n-.5).astype(np.float32),((z-z0)/s*n-.5).astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
 FAR=(X0,Z0,SIZE); NEAR=(NX0,NZ0,NSIZE)
 @nb.njit(parallel=True,cache=True)
 def _sweep(L,d,out):
@@ -38,6 +40,9 @@ def nearland(F,n=3072):
     n1=fbm(x/170,z/170,5,51); n2=fbm(x/38,z/38,5,52); rg=1-np.abs(fbm(x/60,z/60,5,53))*2
     bump=ridge(x,z,-430,-520,-1250,-640,150,230)+ridge(x,z,390,-430,1150,-560,185,240)+ridge(x,z,255,-46,1050,-60,92,150)+ridge(x,z,60,690,420,860,30,120)+ridge(x,z,-900,820,200,1050,38,260)+ridge(x,z,-1300,-150,-1500,-300,120,260)
     land=ss(0,-95,L); cliff=ss(.0,.45,fbm(x/210,z/210,3,54)); s=h+bump*(1+.35*n1)*land+(ss(0,-26,L)*(2.2+7*cliff)+n2*2.6*land+(rg-.5)*3.0*land)*fade
+    def seg(ax,az,bx,bz): dx,dz=bx-ax,bz-az; t=np.clip(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1); return np.hypot(x-ax-dx*t,z-az-dz*t),t
+    q,t=seg(187.,-30.2,262.,-46.); rd=8.35+4*t; e=np.maximum(q-5.5+n2*1.5,0); s=np.where(q<60,np.maximum(np.minimum(s,rd+np.maximum(q-4,0)*1.1),rd-e*.95),s); L=np.where((q<18)&(s>0),np.minimum(L,-1.),L)      # causeway where the bridge lands
+    q,t=seg(45.,652.,112.,752.); rd=1.0+3.4*t; e=np.maximum(q-3.,0); s=np.where(q<60,np.maximum(np.minimum(s,rd+e*.30),rd-e*.05-.02*np.maximum(q-14,0)),s); L=np.minimum(L,q-15-16*t+n1*9+n2*3)                 # low headland that carries the pier
     dry=np.maximum(s,np.minimum(-L*.05,.6)+.02); d=np.maximum(L,0); bed=-(np.minimum(d*.16,1.4)+np.maximum(d-9,0)*.30); bed=np.maximum(bed,-15+n2*1.2)+n2*.35*ss(2,12,d); return np.where(L>0,np.minimum(bed,-.02),dry).astype(np.float32),L.astype(np.float32)
 def height(F,N,x,z):
     k=ss(1470,1380,np.maximum(np.abs(x),np.abs(z))); return samp(F,x,z,FAR)*(1-k)+samp(N,np.clip(x,-1499,1499),np.clip(z,-1499,1499),NEAR)*k
@@ -71,7 +76,7 @@ def polar_mesh(F,N,seen,W):
     return S
 def _run(a):
     import fast_simplification as fs
-    P,f=_sector(*a); n0=len(f); t=min(.93,max(.0,1-52000/max(n0,1))); o=P.mean(0); V,G=fs.simplify(((P-o)*1000).astype(np.float32),f.astype(np.int32),target_reduction=t,agg=2); V=V.astype(float)/1000+o; r=np.exp(V[:,1]); return np.c_[np.cos(V[:,0])*r,V[:,2]*r,np.sin(V[:,0])*r],G,n0
+    P,f=_sector(*a); n0=len(f); t=min(.93,max(.0,1-52000/max(n0,1))); o=P.mean(0); V,G=fs.simplify(((P-o)*1000).astype(np.float32),f.astype(np.int32),target_reduction=t,agg=5); V=V.astype(float)/1000+o; r=np.exp(V[:,1]); return np.c_[np.cos(V[:,0])*r,V[:,2]*r,np.sin(V[:,0])*r],G,n0
 # ------------------------------------------------------------------ fog pools
 def fogmaps(F,n=512):
     x,z=coords(n); g=cv2.resize(F,(n,n),interpolation=cv2.INTER_AREA); low=cv2.GaussianBlur(g,(0,0),3.2); r=np.hypot(x,z); w=lambda s,sx,sz,o: fbm(x/sx+fbm(x/1700,z/1700,2,s+7)*.7,z/sz,o,s)
@@ -94,7 +99,7 @@ def _lift(L,y,d,out):
 # ------------------------------------------------------------------ cover and scatter
 def forest(h,ny,x,z,L=None):
     f=ss(1180,820,h+fbm(x/420,z/420,4,61)*260)*ss(.62,.76,ny)*ss(1.2,3.2,h)*ss(-.42,-.12,fbm(x/310,z/310,4,62)+.10)
-    lawn=np.exp(-((x-95)/78)**2-((z-700)/58)**2); return f*np.clip(1-lawn*1.7,0,1)
+    lawn=np.exp(-((x-52)/66)**2-((z-690)/62)**2); return f*np.clip(1-lawn*1.7,0,1)
 def scatter(F,N,seen,W):
     rng=np.random.default_rng(17); out=[]
     def pick(n,r0,r1,sp):
@@ -124,9 +129,9 @@ def main(W,OUT):
     save_rgb(np.repeat(np.clip(-N/16,0,1)[...,None]**.5,3,-1),f'{OUT}/depth.webp',90,1536); T('near maps')
     fa,fl=fogmaps(H0); np.savez(f'{W}/fog.npz',a=fa,l=fl); from PIL import Image
     Image.fromarray((np.clip(fa/1.4,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_a.png'); Image.fromarray((np.clip(fl/.5,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_l.png'); T('fog')
-    A,B,C=scatter(F,N,seen,W); np.savez(f'{W}/trees.npz',A=A,B=B,C=C); T(f'trees {len(A)} {len(B)} {len(C)}')
 def sv_up(a,n): return cv2.resize(a,(n,n),interpolation=cv2.INTER_LINEAR)
 if __name__=='__main__':
-    if sys.argv[1]=='mesh':
+    if sys.argv[1]=='trees': W=sys.argv[2]; t0=time.time(); A,B,C=scatter(np.load(f'{W}/sim_4096.npy'),np.load(f'{W}/near.npy'),np.load(f'{W}/seen.npy'),W); np.savez(f'{W}/trees.npz',A=A,B=B,C=C); print('trees',len(A),len(B),len(C),round(time.time()-t0))
+    elif sys.argv[1]=='mesh':
         import pickle; W=sys.argv[2]; t0=time.time(); S=polar_mesh(np.load(f'{W}/sim_4096.npy'),np.load(f'{W}/near.npy'),np.load(f'{W}/seen.npy'),W); print([ (n0,len(f)) for _,f,n0 in S],sum(len(f) for _,f,_ in S),round(time.time()-t0)); pickle.dump(S,open(f'{W}/landmesh.pkl','wb'))
     else: main(sys.argv[1],sys.argv[2])

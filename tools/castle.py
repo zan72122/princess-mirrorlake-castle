@@ -39,18 +39,44 @@ def hall(b,lt):
     for p,q in ((A,r0),(Bp,r1),(C,r1),(D,r0)): bar(b,'lead',np.array(p)+[0,.12,0],np.array(q)+[0,.1,0],.12,8)
     for p in (r0,r1): finial(b,p,1.15)
     slope=ht/(zc and (PZ1+e-zc)); 
-    for i,u in enumerate((bay*1.5,bay*3.5,bay*5.5)): dormer(b,PX0+u,PZ1+e-1.05,ry+1.05*slope,slope,1.35,2.5,G(3,.55+.12*i))
-    for i,u in enumerate((bay*2.5,bay*4.5)): dormer(b,PX0+u,PZ1+e-3.0,ry+3.0*slope,slope,.8,1.3,G(3,.8+.08*i),small=True)
+    for i,u in enumerate((bay*1.5,bay*5.5)): dormer(b,PX0+u,PZ1+e-1.05,ry+1.05*slope,slope,1.35,2.5,G(3,.55+.12*i))
+    for i,u in enumerate((bay*.75,bay*2.35,bay*4.65,bay*6.25)): dormer(b,PX0+u,PZ1+e-3.0,ry+3.0*slope,slope,.8,1.3,G(3,.8+.04*i),small=True)
+    frontis(b,PX0+bay*3.5,bay,ry,slope,e)
     for x in (PX0+8.5,PX1-7.5):
         P,F,_=box((x,ry+ht-.6,zc-1.6),(1.7,5.4,1.05),.05); b.add('ashlar',P,F,crease=30,tess=1.); P,F,_=box((x,ry+ht+2.2,zc-1.6),(2.,.32,1.35),.06); b.add('trim',P,F,crease=30)
         for s in (-.45,.45): P,F,U=lathe([(.24,0),(.27,.08),(.21,.16),(.19,.8),(.25,.88),(.25,.98),(.16,.98),(.16,.4)],10); b.add('terracotta',P+[x+s,ry+ht+2.35,zc-1.6],F,U,crease=35)
+def rose(b,W,cu,cy,R,order,t=.55):
+    """wheel window: twelve petals and a hub cut through a stone slab, coloured glass behind"""
+    circ=lambda r,n=36: np.array([(cu+math.cos(a)*r,cy+math.sin(a)*r) for a in np.linspace(0,TAU,n+1)[:-1]]); o=circ(R); loop_sweep(b,'trim',W,o,[(0,.02),(0,-t)],crease=30); loop_sweep(b,'trim',W,o,[(.34,-.02),(.34,.10),(.26,.16),(.12,.16),(.06,.07),(0,.07),(0,0)],crease=30); H=[circ(R*.17,12)]
+    for k in range(12): a=TAU*k/12; L=np.array([(R*.27,0),(R*.62,-R*.115),(R*.74,-R*.125),(R*.86,-R*.07),(R*.89,0),(R*.86,R*.07),(R*.74,R*.125),(R*.62,R*.115)]); H.append(np.c_[cu+L[:,0]*math.cos(a)-L[:,1]*math.sin(a),cy+L[:,0]*math.sin(a)+L[:,1]*math.cos(a)])
+    P,F,_=extrude([offset(o,-.005)]+H,-t*.55-.08,-t*.55+.08); b.add('trim',W(P[:,0],P[:,1],P[:,2]),F,P[:,:2],crease=25); P2,T=cdt([o],[]); b.add('stained',W(P2[:,0],P2[:,1],np.full(len(P2),-t*.55-.03)),T,P2-[cu,cy],w=order); m=len(o); Q=offset(o,.1); b.add('room',np.vstack([W(o[:,0],o[:,1],np.full(m,-t)),W(Q[:,0],Q[:,1],np.full(m,-t-1.4))]),grid_faces(2,m,True),w=order,tint=(.6,.6,.6)); P2,T=cdt([Q],[]); b.add('room',W(P2[:,0],P2[:,1],np.full(len(P2),-t-1.4)),T,P2,w=order,tint=(1.1,1.1,1.1)); return o
+def frontis(b,x,bay,ry,slope,e):
+    w=bay+1.1; d=.62; z=PZ1+d; W=flat_map((x-w/2,0,z),(1,0,0)); yb=9.72; ye=ry+4.6; yp=ye+7.4; H=[window(b,W,w/2,10.7,2.1,3.9,G(2,.5),'round',t=.7,bars=(3,4)),window(b,W,w/2,16.2,2.1,4.4,G(3,.45),'gothic',t=.7,bars=(1,4),tracery=True,curtain=False),rose(b,W,w/2,ye+.35,1.62,G(3,.9))]
+    ol=[(0,yb),(w,yb),(w,ye),(w/2,yp),(0,ye)]; wall(b,'ashlar',W,0,w,yb,yp,H,outer=ol,du=1.,dy=1.); R=[(x-w/2,z),(x+w/2,z),(x+w/2,PZ1),(x-w/2,PZ1)]; dz=(ye-ry)/slope+.4; dr=(yp-ry)/slope+.4
+    for s in (-1,1):
+        X=x+s*w/2; Q=np.array([(X,yb,z),(X,ye,z),(X,ye,PZ1+e-dz),(X,ry-.1,PZ1-.02),(X,yb,PZ1-.02)]); f=np.array([(0,1,2),(0,2,3),(0,3,4)]); b.add('ashlar',Q,f if s<0 else f[:,::-1],tess=1.2)
+        g=(yp-ye)/(w/2); ev=np.array([X+s*.34,ye-.34*g+.1,z-.32]); rd=np.array([x,yp+.1,z-.32]); eb=ev+[0,0,-dz-.5]; rb=rd+[0,0,-dr]; roof_face(b,*((ev,eb,rb,rd) if s>0 else (eb,ev,rd,rb)),L=.44,tile=.46,seed=90+s)
+        P,F,U=sweep([(X+s*.12,ye-.12*g,z-.02),(x,yp+.16,z-.02)],rect(.52,.34,.05),up=(0,0,1)); b.add('trim',P,F,U,crease=30,tess=1.)
+        for k in range(1,9): t=k/9; c=np.array([X+(x-X)*t+s*.12,ye+(yp-ye)*t+.16,z-.02]); crocket(b,c,s)
+        c=np.array([X,0,z+.02]); P,F,_=box((X,(yb+ye)/2+.9,z-.06),(.74,ye-yb+1.8,.74),.06); b.add('trim',P,F,crease=30,tess=1.2); pinnacle(b,(X,ye+1.8,z-.06),.74)
+    for y in (15.35,ry-.05): 
+        for sg,p,q in ((0,(x-w/2+.37,z),(x+w/2-.37,z)),): S=flat_map((p[0],0,z),(1,0,0)); wbox(b,'trim',S,(q[0]-p[0])/2,y,.10,q[0]-p[0],.30,.24,.05,tess=1.2)
+    finial(b,(x,yp+.2,z-.05),1.15)
+def crocket(b,c,s):
+    P,F,U=sweep([c,c+[s*.10,.16,0],c+[s*.24,.24,0],c+[s*.27,.13,0]],np.array([(-.09,0),(0,-.05),(.09,0),(0,.05)]),up=(0,0,1),scale=[1.2,1.,.9,.3]); b.add('trim',P,F,U,crease=50)
+def pinnacle(b,c,w):
+    c=np.asarray(c,float); P,F,_=box(c+[0,.12,0],(w+.2,.24,w+.2),.05); b.add('trim',P,F,crease=30); P,F,U=lathe([(w*.62,.24),(.05,w*3.6)],4,a0=math.pi/4,a1=math.pi/4+TAU); b.add('trim',P+c,F,U,crease=20)
+    for k in range(4):
+        a=math.pi/4+k*math.pi/2; o=np.array([math.sin(a),0,math.cos(a)])
+        for t in (.2,.45,.7): r=w*.62*(1-t)+.03; q=c+o*r+[0,.24+t*(w*3.6-.24),0]; P,F,U=sweep([q,q+o*.10+[0,.10,0],q+o*.18+[0,.06,0]],ring(.05,5),scale=[1.,1.,.4]); b.add('trim',P,F,U,crease=60)
+    finial(b,c+[0,w*3.55,0],.42)
 def dormer(b,x,z,y,slope,w,h,order,small=False):
     """little gabled house standing on the roof slope: front wall with window, cheeks, own slates"""
     t=.22; ow=w+.66; W=flat_map((x-ow/2,0,z),(1,0,0)); o=window(b,W,ow/2,y+.35,w*.78,h*.80,order,'round',t=.26,bars=(1,2),s=.6,curtain=not small); gh=ow*.72; ol=[(0,y-.5),(ow,y-.5),(ow,y+h+.35),(ow/2,y+h+.35+gh),(0,y+h+.35)]; wall(b,'trim',W,0,ow,y-.5,y+h+.35,[o],outer=ol,du=1.5,dy=1.5)
     dz=(h+.35+.5)/slope+.3; dr=(h+.35+gh+.5)/slope+.3
     for s in (-1,1):
         X=x+s*ow/2; P=np.array([(X,y-.5,z),(X,y+h+.35,z),(X,y+h+.35,z-dz),(X,y-.5,z-.02)]); b.add('trim',P,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)]))
-        ev=np.array([x+s*(ow/2+.22),y+h+.35-.22*gh/(ow/2),z+.25]); rd=np.array([x,y+h+.35+gh+.08,z+.25]); a0,a1=(ev,ev+[0,0,-dz-.35]) if s>0 else (ev+[0,0,-dz-.35],ev); c1,c0=(rd,rd+[0,0,-dr]) if s<0 else (rd+[0,0,-dr],rd); roof_face(b,a0,a1,c0 if s<0 and False else (rd+[0,0,-dr] if s>0 else rd),(rd if s>0 else rd+[0,0,-dr]),L=.34,tile=.36,seed=int(x*7+s))
+        ev=np.array([x+s*(ow/2+.22),y+h+.35-.22*gh/(ow/2),z+.25]); rd=np.array([x,y+h+.35+gh+.08,z+.25]); eb=ev+[0,0,-dz-.35]; rb=rd+[0,0,-dr]; roof_face(b,*((ev,eb,rb,rd) if s>0 else (eb,ev,rd,rb)),L=.34,tile=.36,seed=int(abs(x)*7)+s+1)
         P,F,U=sweep([ev+[0,.02,.02],rd+[0,.02,.02]],rect(.12,.20,.02),up=(0,0,1)); b.add('trim',P,F,U,crease=30)
     bar(b,'lead',rd+[0,.08,0],rd+[0,.08,-dr],.07,6); finial(b,rd+[0,.05,-.05],.42)
 def vault(b,lt):
@@ -67,6 +93,7 @@ def vault(b,lt):
         for z in (z0,z1):
             x_=np.clip(x,PX0+.75,PX1-.75); P,F,U=lathe([(0,-.62),(.05,-.60),(.09,-.50),(.08,-.42),(.16,-.30),(.26,-.10),(.30,-.04),(.30,.05),(0,.05)],12,0,TAU); b.add('trim',P+[x_,ys,z+(.12 if z==z0 else -.12)],F,U,crease=40)
         if 0<i<7: t=np.linspace(-1,1,17); path=np.c_[np.full(17,x),ys-.05+H*.98*np.sqrt(np.clip(1-t**2,0,1)),(z0+z1)/2+t*(z1-z0)/2]; P,F,U=sweep(path,rect(.40,.22,.05),up=(1,0,0)); b.add('trim',P,F,U,crease=40)
+    Wi=flat_map((PX1,0,PZ1-.95),(-1,0,0)); wall(b,'ashlar',Wi,0,w,T0,ys+H+.3,[arch_outline(3.35,5.7,'round',12,w-bay*(i+.5),T0) for i in range(7)],du=1.,dy=1.)
     W=flat_map((PX0,0,z0),(1,0,0)); H_=[]
     for i in range(7):
         u=bay*(i+.5)
@@ -97,7 +124,7 @@ def great(b,lt):
     for a in (0.4,2.5,4.6): lt.append(dict(p=(c+[math.sin(a)*2.4,yb+4.6,math.cos(a)*2.4]).tolist(),o=G(6,.86),k=2.2))
     P,F,U=lathe([(.001,0),(.16,.06),(.20,.20),(.12,.42),(.001,.62)],10)
     for a in (0.4,2.5,4.6): p=c+[math.sin(a)*2.4,yb+4.3,math.cos(a)*2.4]; b.add('flame',P+p,F,U,w=G(6,.86),crease=90); bar(b,'iron',p+[0,.62,0],[p[0],yt,p[2]],.02,5); Q,Fq,Uq=lathe([(.02,-.14),(.20,-.10),(.26,.02),(.22,.02),(.16,-.05)],10); b.add('brass',Q+p,Fq,Uq,crease=30)
-    e=rb+.85; ht=17.5; cone_roof(b,c,[(e,yt+.12),(e*.80,yt+1.6),(e*.56,yt+5.0),(e*.27,yt+11.6),(.10,yt+ht)],L=.44,tile=.44,seed=11); P,F,U=lathe([(rb,yt+.0),(e*.97,yt+.08)],36); b.add('oak',P+c,F[:,::-1],U,tint=(.6,.55,.5)); finial(b,c+[0,yt+ht,0],1.7,2.0)
+    e=rb+.85; ht=17.5; cone_roof(b,c,[(e,yt+.12),(e*.80,yt+1.6),(e*.56,yt+5.0),(e*.27,yt+11.6),(.10,yt+ht)],L=.44,tile=.44,seed=11); P,F,U=lathe([(rb,yt+.0),(e*.97,yt+.08)],36); b.add('oak',P+c,F,U,tint=(.6,.55,.5)); finial(b,c+[0,yt+ht,0],1.7,2.0)
     for i in range(4): a=TAU*(i+.5)/4+.2; lucarne(b,c,a,yt+3.0,e*.70,G(6,.92))
     # a slim oriel turret hangs on the shaft and breaks its outline
     a=-1.0; t=c+[math.sin(a)*(r+.75),0,math.cos(a)*(r+.75)]; P,F,U=lathe([(.05,27.2),(.35,27.5),(.62,28.6),(1.05,29.6),(1.50,30.5),(1.72,31.4),(1.72,31.7)],22,cum=True); b.add('trim',P+t,F,U,crease=40); tower(b,t+[0,0,0],1.62,31.6,40.2,8.2,[(a+q,y,.5,1.35,'round',G(6,.5+.05*i)) for i,(q,y) in enumerate(((0,33.0),(1.0,35.1),(-1.0,35.1),(0,37.2)))],over=.22,crown=1.3,seed=21,courses=(32.3,),vane=2.0,batter=False,lights=G(6,.8)); return c
@@ -150,7 +177,7 @@ def terrace(b,lt):
     for i,(x,z) in enumerate(((-18.6,23.8),(-12.8,29.4),(18.8,29.4),(24.6,23.8))): lamppost(b,(x*.955,T0,z-.75),3.0,G(0,.2+.17*i),lt,1.25)
     for x,z,s in ((-16.2,19.8,1.),(-9.5,26.6,.9),(14.5,26.8,1.),(22.2,19.8,.95)): urn(b,(x,T0,z),s)
 def urn(b,c,s=1.):
-    c=np.asarray(c,float); P,F,U=lathe([(.42,0),(.42,.12),(.30,.18),(.20,.30),(.22,.40),(.46,.62),(.62,.92),(.66,1.12),(.74,1.16),(.74,1.24),(.62,1.24),(.58,1.10),(0,1.08)],20,cum=True); b.add('trim',P*s+c,F,U,crease=35); r=np.random.default_rng(int(c[0]*10)+99)
+    c=np.asarray(c,float); P,F,U=lathe([(.42,0),(.42,.12),(.30,.18),(.20,.30),(.22,.40),(.46,.62),(.62,.92),(.66,1.12),(.74,1.16),(.74,1.24),(.62,1.24),(.58,1.10),(0,1.08)],20,cum=True); b.add('trim',P*s+c,F,U,crease=35); r=np.random.default_rng(int(c[0]*10+c[2])+999)
     for i in range(46): a=r.random()*TAU; q=.5*math.sqrt(r.random()); h=r.uniform(.25,.8); p=c+np.array([math.cos(a)*q,1.05,math.sin(a)*q])*s; o=np.array([math.cos(a),0,math.sin(a)])*r.uniform(.15,.55); path=[p,p+o*.35+[0,h*.75,0],p+o*1.1+[0,h*.85 if i%2 else h*.45,0]]; P,F,U=sweep(path,np.array([(-.05,0),(0,-.012),(.05,0),(0,.012)]),up=(0,1,0),scale=[.5,1.2,.1]); b.add('leaf',P,F,U,crease=60,tint=jit((.62,.86,.52),.2))
     for i in range(26): a=r.random()*TAU; q=.55*math.sqrt(r.random()); h=1.25+.55*r.random()-.4*q; p=c+np.array([math.cos(a)*q*1.15,h,math.sin(a)*q*1.15])*s; rosette(b,p,.11*s*r.uniform(.8,1.2),jit((1.,.80,.84) if i%3 else (1.,.95,.86),.05),a)
 def rosette(b,p,r,tint,a,n=6):
@@ -188,20 +215,22 @@ def bridge(b,lt,x1=183.,n=8):
             P=np.array([[ (x,g(x)+h,f(x)+sg*(hw+d)) for x in X] for d,h in prof]).reshape(-1,3); b.add('trim',P,grid_faces(len(prof),46),crease=30,tess=1.4)
         P=np.array([[ (x,g(x)+h,f(x)+sg*(hw+d)) for x in X] for d,h in ((.12,.10),(.12,1.0),(.20,1.02),(.20,1.18),(-.36,1.18),(-.36,1.02),(-.28,1.),(-.28,-.02))]).reshape(-1,3); b.add('ashlar',P,grid_faces(8,46),crease=25,tess=1.4)
         for i in range(0,n+1,2): x=np.clip(x0+p*i,x0+1.2,x1-1.); lamppost(b,(x,g(x)+1.18,f(x)+sg*(hw-.08)),1.9,G(5,.1+.5*(1-i/n)),lt,1.15)
-    xs=np.linspace(x0-.6,x1+6,64); zs=np.linspace(-1,1,7); P=np.array([[ (x,g(x)+.05*(1-t*t),f(x)+t*(hw-.2)) for x in xs] for t in zs]).reshape(-1,3); b.add('paving',P,grid_faces(7,64)[:,::-1] if np.cross(P[1]-P[0],P[64]-P[0])[1]>0 else grid_faces(7,64),np.c_[P[:,0],P[:,2]])
+    xs=np.linspace(x0-.6,x1+6,64); zs=np.linspace(-1,1,7); P=np.array([[ (x,g(x)+.05*(1-t*t),f(x)+t*(hw-.2)) for x in xs] for t in zs]).reshape(-1,3); b.add('paving',P,grid_faces(7,64) if np.cross(P[1]-P[0],P[64]-P[0])[1]>0 else grid_faces(7,64)[:,::-1],np.c_[P[:,0],P[:,2]])
 def ss_(t): t=np.clip(t,0,1); return t*t*(3-2*t)
 def curtain_wall(b,lt):
     """rear ward: wall walk with merlons between two drum towers"""
     pts=[(-29.,5.),(-31.,-9.),(-21.,-22.),(-3.,-27.),(15.,-26.),(30.,-20.),(39.5,-20.5)]; y0,yt=6.2,15.
     for i in range(len(pts)-1):
         p,q=np.array(pts[i]),np.array(pts[i+1]); L=np.linalg.norm(q-p)
-        for sg,(a,c) in ((1,(q,p)),(-1,(p,q))): S=flat_map((a[0],0,a[1]),(c[0]-a[0],0,c[1]-a[1])); T_=lambda U,Y,D,S=S: S(U,Y,np.asarray(D)+.8); T_.R=1e9; wall(b,'ashlar',T_,0,L,y0-4.,yt,[],du=1.4,dy=1.3); wall(b,'ashlar',(lambda U,Y,D,S=S: S(U,Y,np.asarray(D)+.5)),0,L,yt-.02,yt+1.0,[],du=1.4,dy=1.); 
-        S=flat_map((q[0],0,q[1]),(p[0]-q[0],0,p[1]-q[1])); wbox(b,'trim',S,L/2,yt-.1,.78,L,.26,.34,.05,tess=1.3); wbox(b,'paving',S,L/2,yt-.02,0,L,.12,1.6,0,tess=1.4); wbox(b,'trim',S,L/2,yt+1.02,.66,L,.10,.44,.02,tess=1.3); merlons(b,S,0,L,yt+1.05,.66)
+        for sg,(a,c) in ((1,(q,p)),(-1,(p,q))): S=flat_map((a[0],0,a[1]),(c[0]-a[0],0,c[1]-a[1])); T_=lambda U,Y,D,S=S: S(U,Y,np.asarray(D)+.8); T_.R=1e9; wall(b,'ashlar',T_,0,L,y0-4.,yt,[],du=1.4,dy=1.3); 
+        S=flat_map((q[0],0,q[1]),(p[0]-q[0],0,p[1]-q[1])); wbox(b,'trim',S,L/2,yt-.1,.78,L,.26,.34,.05,tess=1.3); wbox(b,'paving',S,L/2,yt-.02,0,L,.12,1.6,0,tess=1.4); wbox(b,'ashlar',S,L/2,yt+.5,.64,L,1.0,.32,0,tess=1.3); wbox(b,'trim',S,L/2,yt+1.02,.66,L,.10,.44,.02,tess=1.3); merlons(b,S,0,L,yt+1.05,.66)
     tower(b,(-31.,0,-9.),2.9,3.,18.2,8.6,[(-1.9,9,.55,1.5,'round',G(1,.95)),(-1.2,13.5,.55,1.5,'round',G(1,.9)),(-2.9,13.5,.55,1.5,'round',G(1,.9))],seed=61,courses=(12.,),lights=G(1,.97)); tower(b,(-3.,0,-27.),3.2,3.,19.5,9.4,[(math.pi,9.5,.6,1.6,'round',G(4,.9)),(2.4,14.6,.6,1.6,'round',G(4,.93)),(-2.4,14.6,.6,1.6,'round',G(4,.93))],seed=62,courses=(13.,),vane=2.0,lights=G(4,.97)); tower(b,(30.,0,-20.),2.7,3.,17.6,8.2,[(2.6,10.,.55,1.5,'round',G(4,.9)),(2.2,14.,.55,1.4,'round',G(4,.93))],seed=63,courses=(12.5,),lights=G(4,.97))
+def turrets(b):
+    for x,z,sd in ((-21.,-22.,64),(15.,-26.,65)): tower(b,(x,0,z),1.75,3.,16.4,6.2,[(math.pi+(.5 if x<0 else -.4),12.4,.42,1.2,'round',G(1 if x<0 else 4,.92))],seed=sd,courses=(11.8,),lights=G(1 if x<0 else 4,.96),crown=1.5,over=.26)
 def ward(b):
     P2,T=cdt([np.array([(-15.,4.),(19.,4.),(21.,-1.),(21.,-9.5),(38.,-9.5),(41.,-12.),(41.,-20.),(30.,-20.),(15.,-26.),(-3.,-27.),(-21.,-22.),(-31.,-9.),(-29.,6.),(-15.,6.)])],[]); P=np.c_[P2[:,0],np.full(len(P2),8.3),P2[:,1]]; c=P[T[0]]; T=T if np.cross(c[1]-c[0],c[2]-c[0])[1]>0 else T[:,::-1]; b.add('paving',P,T,P2,tess=2.)
 def build(b):
-    lt=[]; hall(b,lt); vault(b,lt); gc=great(b,lt); chapel(b,lt); wing(b,lt); terrace(b,lt); gate(b,lt); bridge(b,lt); curtain_wall(b,lt); ward(b)
+    lt=[]; hall(b,lt); vault(b,lt); gc=great(b,lt); chapel(b,lt); wing(b,lt); terrace(b,lt); gate(b,lt); bridge(b,lt); curtain_wall(b,lt); turrets(b); ward(b)
     ring4=lambda a,y,g,k: [(a+q,yy,.62,1.75,'round',G(g,k+.04*i)) for i,(q,yy) in enumerate(((0,y),(.9,y+3.6),(-.8,y+3.6),(.1,y+7.2),(1.2,y+10.6),(-1.,y+10.6)))]
     tower(b,(-15.4,0,17.6),3.0,-2.6,28.,11.6,ring4(0,5.4,5,.08)+[(-.3,20.4,.62,1.75,'round',G(5,.34)),(.9,23.6,.62,1.75,'round',G(5,.38))],seed=71,courses=(9.3,19.),vane=2.0,lights=G(5,.5)); tower(b,(20.0,0,17.4),2.55,-2.6,25.2,10.4,ring4(.2,5.4,5,.12)+[(.3,20.2,.6,1.6,'round',G(5,.42))],seed=72,courses=(9.3,17.6),vane=2.0,lights=G(5,.55))
     tower(b,(-35.,0,11.5),4.1,-3.,16.6,11.2,[(a,y,.75,1.9,'round',G(1,k)) for a,y,k in ((-.2,4.6,.3),(-1.4,4.6,.35),(.5,9.8,.5),(-.7,9.8,.55),(-1.9,9.8,.6),(-2.9,9.8,.65))],seed=73,courses=(8.6,),vane=2.0,lights=G(1,.9))

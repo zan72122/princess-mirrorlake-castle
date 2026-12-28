@@ -1,8 +1,7 @@
 """Procedural mesh kernel: every part is real triangles built from profiles, sweeps and
 constrained triangulation. Y is up, units are metres, triangles are CCW seen from outside."""
 import numpy as np, numba as nb, math
-from mathutils import Vector
-from mathutils.geometry import delaunay_2d_cdt
+import triangle as _tri
 
 TAU = 2 * math.pi
 def V(*a): return np.array(a, float)
@@ -240,12 +239,11 @@ def box(c, s, bevel=0.0, R=None):
 
 def cdt(loops, steiner, holes=None):
     """loops: outer boundary + optional hole loops (all closed polylines). returns pts, tris inside outer minus holes"""
-    vs=[]; ed=[]; 
-    for L in loops:
-        o=len(vs); n=len(L); vs+= [Vector((float(p[0]),float(p[1]))) for p in L]; ed+=[(o+i,o+(i+1)%n) for i in range(n)]
-    vs += [Vector((float(p[0]),float(p[1]))) for p in steiner]
-    r = delaunay_2d_cdt(vs, ed, [], 0, 1e-6)
-    P=np.array([(v.x,v.y) for v in r[0]]); T=np.array([tuple(t) for t in r[2]])
+    vs=[]; ed=[]
+    for L in loops: o=len(vs); n=len(L); vs+=[(float(p[0]),float(p[1])) for p in L]; ed+=[(o+i,o+(i+1)%n) for i in range(n)]
+    vs+=[(float(p[0]),float(p[1])) for p in steiner]
+    Q=np.array(vs); _,first,inv=np.unique(np.round(Q*1e5).astype(np.int64),axis=0,return_index=True,return_inverse=True); inv=inv.reshape(-1); o=np.argsort(first); rk=np.empty(len(o),int); rk[o]=np.arange(len(o)); inv=rk[inv]; first=first[o]; E=inv[np.array(ed)]; E=np.unique(np.sort(E[E[:,0]!=E[:,1]],1),axis=0)
+    r=_tri.triangulate(dict(vertices=Q[first],segments=E),'p'); P=np.asarray(r['vertices'],float); T=np.asarray(r['triangles'],int)
     c=P[T].mean(1); keep=inside(c, loops[0])
     for L in loops[1:]: keep &= ~inside(c, L)
     T=T[keep]

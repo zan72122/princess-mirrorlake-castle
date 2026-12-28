@@ -57,13 +57,14 @@ def roof_face(b,A,B,C,D,L=.46,tile=.5,seed=0,tint=(.2,.3,.34)):
         t=j/m; a=A+(D-A)*t; c=B+(C-B)*t; w=np.linalg.norm(c-a)
         if w<.15: break
         up=((D-A)-norm(B-A)*np.dot(D-A,norm(B-A)))/m; R.append((a,c,up,n,max(1,int(round(w/tile)))))
+    e=norm(B-A); P,F,U=sweep([A-n*.02-e*.02,B-n*.02+e*.02],rect(.13,.12,.03)); b.add('lead',P,F,U,crease=30)
     slates(b,R,seed=seed); P=np.array([A,B,C,D])-n*.05; b.add('slate',P,np.array([(0,1,2),(0,2,3)]) if np.linalg.norm(C-D)>1e-3 else np.array([(0,1,2)]),tint=tint)
     b.add('oak',P[[0,1,2,3]]-n*.06,np.array([(2,1,0),(3,2,0)]) if np.linalg.norm(C-D)>1e-3 else np.array([(2,1,0)]),tint=(.6,.55,.5))
 def bar(b,mat,p,q,r=.09,n=6,**k): P,F,U=sweep([p,q],ring(r,n)); b.add(mat,P,F,U,crease=40,**k)
 def crest(b,p,q,step=.42,h=.38):
     """lead roll with a row of small gilt lilies along the ridge"""
     p=np.asarray(p,float);q=np.asarray(q,float); bar(b,'lead',p,q,.13,8); L=np.linalg.norm(q-p); n=int(L/step); d=(q-p)/L; s=np.cross(d,(0,1,0))
-    for i in range(n+1): c=p+d*L*i/max(n,1)+[0,.1,0]; k=1.5 if i%4==0 else 1.; P=np.array([c-d*.03+s*.02,c+d*.03+s*.02,c+d*.03-s*.02,c-d*.03-s*.02,c+[0,h*.62*k,0]-d*.10,c+[0,h*k,0],c+[0,h*.62*k,0]+d*.10,c+[0,h*.36*k,0]]); b.add('gold',P,np.array([(0,1,7),(1,2,7),(2,3,7),(3,0,7),(7,6,5),(7,5,4),(6,7,5),(5,7,4)]),crease=5)
+    for i in range(n+1): c=p+d*L*i/max(n,1)+[0,.1,0]; k=1.5 if i%4==0 else 1.; P=np.array([c-d*.03+s*.02,c+d*.03+s*.02,c+d*.03-s*.02,c-d*.03-s*.02,c+[0,h*.62*k,0]-d*.10,c+[0,h*k,0],c+[0,h*.62*k,0]+d*.10,c+[0,h*.36*k,0]]); b.add('gold',P,np.array([(0,7,1),(1,7,2),(2,7,3),(3,7,0),(7,6,5),(7,5,4),(6,7,5),(5,7,4)]),crease=5)
 def cone_roof(b,c,prof,L=.40,tile=.42,seed=0):
     c=np.asarray(c,float); p=np.asarray(prof,float); d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; m=int((d[-1]-.35)/L); r_=np.random.default_rng(seed); P=[];F=[];T=[];U=[];o=0
     f=lambda q:(np.interp(q,d,p[:,0]),np.interp(q,d,p[:,1]))
@@ -89,7 +90,7 @@ def band(b,pts,y,prof=STRING,mat='trim',closed=True,s=1.):
         d*=s;h*=s; Q=[]
         for i in range(n): a=nrm[i-1]; c=nrm[i]; m=norm(a+c) if (closed or 0<i<n-1) else (c if i==0 else a); e=max(.35,m@c if i<n-1 or closed else m@a); q=L[i]+m*d/e; Q.append((q[0],y+h,q[1]))
         rows.append(Q)
-    P=np.array(rows).reshape(-1,3); F=grid_faces(len(prof),n,closed); b.add(mat,P,F[:,::-1],crease=35,tess=1.2)
+    P=np.array(rows).reshape(-1,3); F=grid_faces(len(prof),n,closed); b.add(mat,P,F,crease=35,tess=1.2)
 def merlons(b,W,u0,u1,y,d=0,pitch=1.35,mw=.80,h=.85,th=.42):
     n=max(1,int(round((u1-u0)/pitch))); p=(u1-u0)/n
     for i in range(n): u=u0+p*(i+.5); wbox(b,'ashlar',W,u,y+h/2,d,mw,h,th,.03,tint=jit((.98,.97,.95),.05)); wbox(b,'trim',W,u,y+h+.05,d,mw+.12,.11,th+.12,.03)
@@ -114,7 +115,7 @@ def tower(b,c,r,y0,y1,roof,wins=(),over=.34,crown=1.7,seed=0,courses=(),vane=Non
         P,F,U=lathe([(0,y1+.4),(ro-.3,y1+.4)],36); b.add('paving',P+c,F[:,::-1]); P,F,U=lathe([(ro,y1+.1),(ro,y1+.9),(ro-.36,y1+.9),(ro-.36,y1+.35)],40,uref=ro); b.add('ashlar',P+c,F,U,crease=20); merlons(b,Wc,0,TAU*ro,y1+.88,-.18,pitch=1.05,mw=.6,h=.7,th=.34); return
     m=max(5,int(TAU*ro/1.7)); H=[]
     for i in range(m): H.append(window(b,Wc,TAU*ro*(i+.5)/m,y1+.45,.42,.95,lights if lights is not None else .9,'round',t=.3,bars=(0,1),s=.4,sill=False,curtain=False))
-    wrapwall(b,c,ro,y1+.15,y1+crown,H); ye=y1+crown; course(b,c,ro,ye,CORN); e=ro+.50; cone_roof(b,c,[(e,ye+.12),(e*.79,ye+.12+roof*.095),(e*.53,ye+roof*.33),(e*.25,ye+roof*.69),(.09,ye+roof)],seed=seed); P,F,U=lathe([(ro-.1,ye+.02),(e*.97,ye+.08)],28); b.add('oak',P+c,F[:,::-1],U,tint=(.6,.55,.5)); finial(b,c+[0,ye+roof,0],1.,vane)
+    wrapwall(b,c,ro,y1+.15,y1+crown,H); ye=y1+crown; course(b,c,ro,ye,CORN); e=ro+.50; cone_roof(b,c,[(e,ye+.12),(e*.79,ye+.12+roof*.095),(e*.53,ye+roof*.33),(e*.25,ye+roof*.69),(.09,ye+roof)],seed=seed); P,F,U=lathe([(ro-.1,ye+.02),(e*.97,ye+.08)],28); b.add('oak',P+c,F,U,tint=(.6,.55,.5)); finial(b,c+[0,ye+roof,0],1.,vane)
 # ------------------------------------------------------------------ classical parts
 def baluster(h=.72): return [(.085,0),(.085,.05),(.05,.07),(.042,.11),(.075,.20),(.088,.28),(.07,.38),(.042,.50),(.036,.58),(.05,.62),(.05,.65),(.082,.67),(.082,h)]
 def balustrade(b,p,q,y,lamp=False,post0=True,post1=True,rail=1.0):
@@ -132,7 +133,7 @@ def column(b,c,h,r=.26,mat='trim',seg=16):
 def lantern(b,c,s=1.,order=.1,hang=False,lights=None,power=1.):
     """six-sided brass lantern: floor pan, posts, panes, vented hood, flame on a wick"""
     c=np.asarray(c,float); r=.17*s; h=.46*s; g=lambda prof,mat,**k: (lambda q:b.add(mat,q[0]+c,q[1],q[2],crease=20,**k))(lathe([(x*s,y*s) for x,y in prof],6))
-    g([(0,-.06),(.10,-.05),(.21,0),(.21,.03),(.17,.05),(0,.05)][1:],'brass'); g([(.21,.47),(.235,.50),(.21,.54),(.10,.68),(.10,.74),(.13,.76),(.05,.86),(.02,.90)],'brass')
+    g([(0,-.06),(.10,-.05),(.21,0),(.21,.03),(.17,.05),(0,.05)],'brass'); g([(.21,.47),(.235,.50),(.21,.54),(.10,.68),(.10,.74),(.13,.76),(.05,.86),(.02,.90)],'brass')
     for k in range(6): a=TAU*k/6; p=c+[math.sin(a)*r*1.02,.04*s,math.cos(a)*r*1.02]; bar(b,'brass',p,p+[0,h,0],.013*s,5)
     P,F,U=lathe([(r*.96,.05*s),(r*.96,.05*s+h-.03*s)],6); b.add('lampglass',P+c,F,U,crease=10,w=order); P,F,U=lathe([(.035,.05),(.035,.17),(.01,.18)],8); b.add('wax',P*s+c,F,U); P,F,U=lathe([(.001,.185),(.028,.21),(.036,.25),(.024,.31),(.001,.40)],8); b.add('flame',P*s+c,F,U,crease=90,w=order)
     if lights is not None: lights.append(dict(p=(c+[0,.27*s,0]).tolist(),o=float(order),k=float(power)))
