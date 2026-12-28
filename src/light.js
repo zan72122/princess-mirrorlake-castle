@@ -10,7 +10,7 @@ const v = x => ({ value: x }), KEYS = ['zenith', 'midOpp', 'midSun', 'horOpp', '
 export const ENV = {
   uSun: v(SUN.clone()), uSunH: v(new THREE.Vector2(SUN.x, SUN.z).normalize()), uSunTan: v(SUN_TAN), uSunCol: v(new THREE.Vector3()), uMoon: v(new THREE.Vector3()), uSky: v(KEYS.map(() => new THREE.Vector3())), uFogShade: v(new THREE.Vector3()), uFogSun: v(new THREE.Vector3()), uHaze: v(new THREE.Vector3()),
   uSH: v(Array.from({ length: 9 }, () => new THREE.Vector3())), uTime: v(0), uLit: v(1), uLampK: v(1), uMirror: v(0), uDawn: v(1),
-  tFogA: v(null), tFogL: v(null), tClouds: v(null), tFarM: v(null), tNearM: v(null), uFogD: v(new THREE.Vector4(.00125, .0022, .00115, .00034)), uFogH: v(new THREE.Vector4(8, 27, 58, 70)), uFogK: v(1), uHazeB: v(new THREE.Vector3(.000091, .000133, .000207)), uHerP: v(new THREE.Vector4(0, -99, 0, 0)),
+  tFogA: v(null), tFogL: v(null), tClouds: v(null), tFarM: v(null), tNearM: v(null), uFogD: v(new THREE.Vector4(.00125, .00098, .00102, .00034)), uFogH: v(new THREE.Vector4(8, 64, 78, 70)), uFogK: v(1), uHazeB: v(new THREE.Vector3(.000091, .000133, .000207)), uHerP: v(new THREE.Vector4(0, -99, 0, 0)),
 };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** the sky without clouds: same words as skyBase() in GLSL, needed here to integrate the ambient light */

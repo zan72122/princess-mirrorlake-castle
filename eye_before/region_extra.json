@@ -123,7 +123,8 @@
    "mean": 145.33,
    "range": 109.0,
    "dark_share": 0.0,
-   "lap_rel": 0.92
+   "lap_rel": 0.92,
+   "drop20": 31.13
   },
   "shore_bands": {
    "L": 56.38,
