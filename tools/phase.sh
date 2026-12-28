@@ -16,5 +16,6 @@ else
   python3 tools/eye_depth_bands.py $O/shots_$T/hero.png $O/depth_$T/hero_depth.png $O/eye_$T/depth_bands.json
   python3 tools/eye_mirror_pair.py $O/shots_$T $O/eye_$T/mirror_pair.json
   python3 tools/eye_region_lab.py $O/shots_$T $O/eye_$T/region_lab.json
+  python3 tools/eye_region_lab.py $O/shots_$T $O/eye_$T/region_extra.json extra
   python3 -c "import json,sys; r=json.load(open('$O/eye_$T/report.json')); print('depth reliable:',r['depth']['reliable'],r['depth'].get('note'))"
 fi

@@ -1,0 +1,38 @@
+{
+ "back": {
+  "crag_top": {
+   "L": 16.07,
+   "a": 4.21,
+   "b": -2.1,
+   "std": 12.38,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 40.82,
+   "lap_rel": 38.81
+  }
+ },
+ "quarter": {
+  "bridge_landing": {
+   "L": 30.94,
+   "a": 5.65,
+   "b": 11.14,
+   "std": 21.49,
+   "specks_bright": 14.43,
+   "specks_dark": 0.0,
+   "mean": 73.87,
+   "lap_rel": 54.06
+  }
+ },
+ "side": {
+  "crag_moss": {
+   "L": 20.43,
+   "a": 4.6,
+   "b": -0.67,
+   "std": 8.45,
+   "specks_bright": 0.64,
+   "specks_dark": 0.0,
+   "mean": 50.2,
+   "lap_rel": 16.84
+  }
+ }
+}

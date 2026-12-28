@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """What eye.py does not report per region: colour, spread and stray pixels.
 usage: eye_region_lab.py <shots dir> <out.json>      regions = eye_regions/<view>.json, 1440 px width for Lab and std, full size for specks
+third argument `extra` = eye_regions/extra/<view>.json, places added in Phase B; adds mean and lap_rel (Laplacian variance over mean brightness squared x1000)
 specks = isolated pixels per 10,000 that differ from the 5x5 median by more than 45 levels and have no similar neighbour (bright / dark counted apart)"""
 import cv2, sys, json, glob, os, numpy as np
-src, out = sys.argv[1:3]; W, R = 1440, {}
-for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../eye_regions/*.json'))):
+src, out = sys.argv[1:3]; sub = sys.argv[3] if len(sys.argv) > 3 else ''; W, R = 1440, {}
+for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../eye_regions', sub, '*.json'))):
     v = os.path.basename(f)[:-5]
     if not os.path.exists(f'{src}/{v}.png'): continue
     o = cv2.imread(f'{src}/{v}.png'); h = round(o.shape[0] * W / o.shape[1]); i = cv2.resize(o, (W, h), interpolation=cv2.INTER_AREA); lab = cv2.cvtColor(i.astype(np.float32) / 255, cv2.COLOR_BGR2LAB); g = cv2.cvtColor(i, cv2.COLOR_BGR2GRAY).astype(np.float32); G = cv2.cvtColor(o, cv2.COLOR_BGR2GRAY)
     d = G.astype(np.int16) - cv2.medianBlur(G, 5); K = np.ones((3, 3), np.float32); sp = [(m & (cv2.filter2D(m.astype(np.float32), -1, K, borderType=cv2.BORDER_CONSTANT) <= 3)) for m in (d > 45, d < -45)]
     cut = lambda a, q: a[int(q['y'] * a.shape[0]):int((q['y'] + q['h']) * a.shape[0]), int(q['x'] * a.shape[1]):int((q['x'] + q['w']) * a.shape[1])]; R[v] = {}
-    for q in json.load(open(f)): L = cut(lab, q).reshape(-1, 3); R[v][q['name']] = dict(L=round(float(L[:, 0].mean()), 2), a=round(float(L[:, 1].mean()), 2), b=round(float(L[:, 2].mean()), 2), std=round(float(cut(g, q).std()), 2), specks_bright=round(float(cut(sp[0], q).mean() * 1e4), 2), specks_dark=round(float(cut(sp[1], q).mean() * 1e4), 2))
+    for q in json.load(open(f)): L = cut(lab, q).reshape(-1, 3); R[v][q['name']] = dict(L=round(float(L[:, 0].mean()), 2), a=round(float(L[:, 1].mean()), 2), b=round(float(L[:, 2].mean()), 2), std=round(float(cut(g, q).std()), 2), specks_bright=round(float(cut(sp[0], q).mean() * 1e4), 2), specks_dark=round(float(cut(sp[1], q).mean() * 1e4), 2)); c = cut(g, q); R[v][q['name']].update(dict(mean=round(float(c.mean()), 2), lap_rel=round(float(cv2.Laplacian(c, cv2.CV_32F).var() / c.mean() ** 2 * 1e3), 2)) if sub else {})
 json.dump(R, open(out, 'w'), indent=1)

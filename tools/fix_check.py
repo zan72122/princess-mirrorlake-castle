@@ -10,6 +10,7 @@ def get(root, src, reg, met):
         if src == 'bands': return json.load(open(f'{root}/depth_bands.json'))[reg][met]
         if src == 'pair': return json.load(open(f'{root}/mirror_pair.json'))[reg][met]
         if src.startswith('lab:'): return json.load(open(f'{root}/region_lab.json'))[src[4:]][reg][met]
+        if src.startswith('x:'): return json.load(open(f'{root}/region_extra.json'))[src[2:]][reg][met]
         q = json.load(open(f'{root}/report.json' if src == 'hero' else f'{root}/views/{src}/report.json'))['regions'][reg]; return q[met] if met in q else q['banding'][met]
     except (KeyError, FileNotFoundError): return None
 def judge(b, n, want, least):
@@ -27,7 +28,8 @@ if '--write' in sys.argv:
     json.dump(P, open(f'{R}/FIX_PLAN.json', 'w'), ensure_ascii=False, indent=1); W = {'up': '上がる', 'down': '下がる'}
     o = ['# FIX_PLAN — 修正の事前登録と再測定', '', '修正の前に「対象領域」「対象指標」「動いたと数える最小の変化」を決めて `FIX_PLAN.json` に書き、コミットしてから直す。', '再測定は同じアングル・同じ条件・測定幅1440pxで行い、`tools/fix_check.py` が前後の値を読んで判定する。動かなかったものは「未検証の修正」と記録する。', '', '領域の座標は `eye_regions/<アングル>.json`（画面比の x, y, w, h）。`lab:` は `tools/eye_region_lab.py`、`bands` は `tools/eye_depth_bands.py`、`pair` は `tools/eye_mirror_pair.py` の値。', '']
     C = {}
-    for f in os.listdir(f'{R}/eye_regions'): C[f[:-5]] = {q['name']: (q['x'], q['y'], q['w'], q['h']) for q in json.load(open(f'{R}/eye_regions/{f}'))}
+    for f in [f for f in os.listdir(f'{R}/eye_regions') if f.endswith('.json')]: C[f[:-5]] = {q['name']: (q['x'], q['y'], q['w'], q['h']) for q in json.load(open(f'{R}/eye_regions/{f}'))}
+    for f in os.listdir(f'{R}/eye_regions/extra'): C['x:' + f[:-5]] = {q['name']: (q['x'], q['y'], q['w'], q['h']) for q in json.load(open(f'{R}/eye_regions/extra/{f}'))}
     for p in P:
         o += [f"## {p['id']}（{p['sev']}・{p['from']}）{p['issue']}", f"- 原因：{p.get('cause', '調査中')}", f"- 直し方：{p.get('change', '')}", '', '| 対象領域 | 座標 | 指標 | ねらい | 最小変化 | 前 | 後 | 判定 |', '|---|---|---|---|---|---|---|---|']
         for i, (s, r, m, w, l) in enumerate(p['targets']):
