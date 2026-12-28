@@ -20,7 +20,7 @@ void grain(vec2 p,float sc,float k,out vec3 c,out vec2 n){ vec2 a=p/sc, b=p/(sc*
   float fo=mp.b, cn=fbm2(xz*.10); vec3 wood=mix(vec3(.020,.034,.021),vec3(.045,.058,.026),smoothstep(.42,.75,fbm2(xz*.012)))*(.55+.95*cn); float fw=smoothstep(.12,.55,fo); c=mix(c,wood,fw*mix(.80,.96,smoothstep(1500.,4200.,D)));
   float gully=clamp((.86-mp.g)*2.2,-.25,.75); float ny=N.y+.35*(Nd.y-N.y)+.10*gully+.10*(f2-.5)+.05*(lum-1.); float sn=smoothstep(1000.,1620.,y+520.*(f1-.45)+260.*gully+140.*(f2-.5)); sn*=smoothstep(mix(.62,.40,smoothstep(1100.,2300.,y)),mix(.74,.56,smoothstep(1100.,2300.,y)),ny); sn*=1.-fw; c=mix(c,vec3(.80,.835,.90)*(.93+.07*lum),sn); Nd=normalize(mix(Nd,N,sn*.72));
   float sh=1.-smoothstep(.25,1.9,y+.9*(f2-.5)); vec3 peb=mix(vec3(.20,.175,.150),vec3(.30,.26,.215),f2)*(.45+.7*lum); c=mix(c,peb,sh*(1.-steep*.5)*smoothstep(-6.,.2,y)); float wt=1.-smoothstep(.03,.30+.25*f2,y); c*=mix(1.,.46,wt); if(y<0.) c=mix(c,vec3(.075,.085,.060)*(.5+.8*lum),smoothstep(0.,-3.,y));
-  gN=Nd; gRo=mix(mix(.96,.62,sn),.28,wt*.8); gSky=mp.g*mp.g*mix(1.,.62+.38*cn,fw); gAO=gSky; gCav=mix(1.,.55+.45*clamp(lum,0.,1.3),.6*(1.-sn)); diffuseColor.rgb=c; gSunV=ridgeSun(vWP+vec3(0.,1.,0.))*mix(1.,.45+.75*cn,fw); }`,
+  gN=Nd; gRo=mix(mix(.96,.62,sn),.28,wt*.8); gSky=mp.g*mp.g*mix(1.,.62+.38*cn,fw); gAO=gSky; gCav=mix(1.,.55+.45*clamp(lum,0.,1.3),.6*(1.-sn)); diffuseColor.rgb=c; gSunV=ridgeSun(vWP+vec3(0.,1.,0.))*smoothstep(260.,820.,length(xz-vec2(285.,-4700.)))*mix(1.,.45+.75*cn,fw); }`,
     rough: 'roughnessFactor=gRo;',
     normalBegin: 'vec3 normal=normalize((viewMatrix*vec4(gN,0.)).xyz); vec3 nonPerturbedNormal=normal; float faceDirection=1.;',
     ambient: 'am+=uSunColF*3.14159*vec3(.075,.062,.050)*gSunV*(1.-gN.y*.6)*gSky;',

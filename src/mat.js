@@ -23,9 +23,9 @@ export const LAMP = { uLampCol: { value: new THREE.Color(1.0, .50, .17) } };
 export const FOGQ = { frag: [18, 60, 1.42], vert: [9, 60, 2.0] };
 const LITAT = 'float litAt(float o){ float q=o*7.,g=floor(q+.002); return smoothstep(0.,.016,uLit-(g+.02+(q-g)*.80)/7.); }';                                      // seven groups of windows, one for each lantern on the lake
 const VP = o => /* glsl */`
-attribute vec4 aTint; attribute float aW; varying vec4 vTint; varying vec3 vWP,vWN; varying float vSunV; uniform float uTime,uLit;
-${o.baked ? 'attribute vec4 bk0,bk1; varying vec4 vBN; varying vec3 vBk;' : ''}
-${o.fragAir ? 'uniform float uSunTan;' : `varying vec3 vT,vI; ${SKY}${AIR(...FOGQ.vert)}`}
+attribute vec4 aTint; attribute float aW; centroid varying vec4 vTint; centroid varying vec3 vWP,vWN; centroid varying float vSunV; uniform float uTime,uLit;
+${o.baked ? 'attribute vec4 bk0,bk1; centroid varying vec4 vBN; centroid varying vec3 vBk;' : ''}
+${o.fragAir ? 'uniform float uSunTan;' : `centroid varying vec3 vT,vI; ${SKY}${AIR(...FOGQ.vert)}`}
 ${o.noRidge ? '' : RIDGE}
 ${LITAT}`;
 const VM = o => /* glsl */`
@@ -36,9 +36,9 @@ ${o.baked ? `vBN=vec4(bk0.xyz*2.-1.,bk0.w); vBk=vec3(bk1.r*bk1.r,bk1.g*bk1.g*4.*
 ${o.fragAir ? '' : 'aerial(cameraPosition,vWP,vT,vI);'}
 ${o.vertEnd || ''}`;
 const FP = o => /* glsl */`
-varying vec4 vTint; varying vec3 vWP,vWN; varying float vSunV; uniform float uTime,uLit,uLampK,uMirror,uDawn; uniform vec3 uLampCol;
-${o.baked ? 'varying vec4 vBN; varying vec3 vBk;' : ''} ${NOISE} ${SKY} ${SHL}
-${o.fragAir ? AIR(...FOGQ.frag) : 'varying vec3 vT,vI;'} ${o.ridgeFrag ? RIDGE : ''} ${LITAT}
+centroid varying vec4 vTint; centroid varying vec3 vWP,vWN; centroid varying float vSunV; uniform float uTime,uLit,uLampK,uMirror,uDawn; uniform vec3 uLampCol;
+${o.baked ? 'centroid varying vec4 vBN; centroid varying vec3 vBk;' : ''} ${NOISE} ${SKY} ${SHL}
+${o.fragAir ? AIR(...FOGQ.frag) : 'centroid varying vec3 vT,vI;'} ${o.ridgeFrag ? RIDGE : ''} ${LITAT}
 float gAO=1.,gCav=1.,gSunV=1.; vec3 gSunE=vec3(0.); vec3 gBent=vec3(0.,1.,0.);`;
 /** adds tint, baked light, ridge shadow, harmonics ambient and air to a Standard/Physical material */
 export function patch(mat, o = {}) {
