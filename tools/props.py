@@ -29,7 +29,7 @@ def boulders(b,H,spots,seed=3):
         P,F=icosphere(3 if s>1.15 else 2); q=P*[1.,.72,.9]; k=1+.32*fbm(q*1.3+x,3,int(abs(x*7))%97)[:,None]; f1,f2,cid=worley(q*1.5+z,7); q=q*(k-.13*(cid[...,None]))*s; a=r.random()*TAU; q=q@roty(a).T; y=H(x,z); v=q+[x,y+s*.16,z]; wet=np.clip(1-v[:,1]/.45,0,1); b.add('rock',v,F,tint=np.clip((.78+.1*r.uniform(-1,1))*np.array([1,.97,.94])*(1-.45*wet[:,None]),0,1),crease=32)
 # ------------------------------------------------------------------ plants
 def leafblade(b,mat,p,d,L,w,droop,tint,n=4):
-    d=norm(d); t=np.linspace(0,1,n+1); s=norm(np.cross(d,(0,1,0))+1e-6); c=np.array([p+d*L*q-np.array([0,droop*L*q*q,0]) for q in t]); wd=w*np.sin(math.pi*np.clip(t*.86+.10,0,1))**.8; u=norm(np.cross(s,d)); P=np.vstack([c-s*wd[:,None],c+u*w*.18,c+s*wd[:,None]]); b.add(mat,P,grid_faces(3,n+1)[:,::-1],tint=tint,crease=180); return c[-1]
+    d=norm(d); t=np.linspace(0,1,n+1); s=norm(np.cross(d,(0,1,0))+1e-6); c=np.array([p+d*L*q-np.array([0,droop*L*q*q,0]) for q in t]); wd=w*np.sin(math.pi*np.clip(t*.86+.10,0,1))**.8*np.sqrt(np.clip(1-t**6,0,1)); u=norm(np.cross(s,d)); P=np.vstack([c-s*wd[:,None],c+u*w*.18,c+s*wd[:,None]]); b.add(mat,P,grid_faces(3,n+1)[:,::-1],tint=tint,crease=180); return c[-1]
 def conifer(h,seed,tiers=None,rad=.23,near=2):
     """spruce: trunk, drooping whorled boughs, each bough a fan of folded sprays - all solid leaf geometry. near 2|1|0 = detail"""
     b=Builder(); r=np.random.default_rng(seed); lean=r.uniform(-.02,.02,2); ax=lambda y: np.array([lean[0]*y+.02*h*math.sin(y/h*3+seed),y,lean[1]*y])
@@ -86,7 +86,7 @@ def broadleaf(h,seed,near=1,hue=(.95,.86,.50)):
         if k>=1: tips.extend(path[2:])
     limb(np.array([0,-.2,0.]),np.array([r.uniform(-.1,.1),1,r.uniform(-.1,.1)]),h*.52,h*.020,0)
     for t in tips:
-        for i in range([3,5][near]): p=t+r.normal(0,h*.045,3); d=norm(r.normal(size=3)+[0,-.35,0]); leafblade(b,'leaf',p,d,h*[.060,.046][near],h*[.030,.021][near],.3,jit(hue,.16),n=2)
+        for i in range([3,10][near]): p=t+r.normal(0,h*.045,3); d=norm(r.normal(size=3)+[0,-.35,0]); leafblade(b,'leaf',p,d,h*[.060,.030][near],h*[.030,.0135][near],.3,jit(hue,.16),n=2)
     return b
 def shrub(s,seed,hue=(.55,.78,.46),flower=None):
     b=Builder(); r=np.random.default_rng(seed)
@@ -125,7 +125,7 @@ def lotus(b,c,order,s=1.):
     c=np.asarray(c,float); P,F,U=lathe([(.10,-.10),(.44,-.07),(.60,.02),(.62,.05),(.56,.06),(.30,.02),(0,.02)],28,cum=True); b.add('gold',P*s+c,F,U,crease=40)
     for L in range(3):
         k=[10,8,6][L]; el=[.34,.78,1.12][L]
-        for i in range(k): t=TAU*(i+.5*(L%2))/k; d=np.array([math.cos(t)*math.cos(el),math.sin(el),math.sin(t)*math.cos(el)]); leafblade(b,'lotus',c+np.array([math.cos(t)*.13,.05+.03*L,math.sin(t)*.13])*s,d,(.62-.07*L)*s,(.155-.015*L)*s,-.42,jit((1.,.80+.05*L,.82),.03),n=6); b.parts['lotus'][-1]=b.parts['lotus'][-1][:3]+(np.full_like(b.parts['lotus'][-1][3],order),)+b.parts['lotus'][-1][4:]
+        for i in range(k): t=TAU*(i+.5*(L%2))/k; d=np.array([math.cos(t)*math.cos(el),math.sin(el),math.sin(t)*math.cos(el)]); leafblade(b,'lotus',c+np.array([math.cos(t)*.13,.05+.03*L,math.sin(t)*.13])*s,d,(.62-.07*L)*s,(.155-.015*L)*s,-.42,jit((1.,.80+.05*L,.82),.03),n=12); b.parts['lotus'][-1]=b.parts['lotus'][-1][:3]+(np.full_like(b.parts['lotus'][-1][3],order),)+b.parts['lotus'][-1][4:]
     P,F,U=lathe([(.10,.04),(.12,.10),(.12,.26),(.10,.28),(0,.27)],14); b.add('wax',P*s+c,F,U,w=order); P,F,U=lathe([(.001,.29),(.034,.325),(.044,.38),(.028,.47),(.001,.60)],10); b.add('flame',P*s+c,F,U,crease=90,w=order)
 def swan(b,c,a,s=1.,pose=0):
     """one skin from tail to bill along a planar spine, so neck and breast flow into each other; wings are folded shells laid with overlapping feathers"""
@@ -138,7 +138,7 @@ def swan(b,c,a,s=1.,pose=0):
     for sg in (-1,1): q.add('iron',P*.0105+e-dr*.062+[sg*.044,.016,0],F,crease=80); Q,G,V=sweep([e-dr*.062+[sg*.040,.014,0],e-dr*.030+[sg*.034,.012,0],e+dr*.004+[sg*.026,.012,0]],ring(.010,6)); q.add('iron',Q,G,V,crease=80)
     quill=lambda p,dv,L,wd,dp,k,mt='swan': leafblade(q,mt,np.asarray(p,float),np.asarray(dv,float),L,wd,dp,(1,1,1) if k%2 else (.965,.965,.985),n=5)
     for sg in (-1,1):
-        n=20; mm=14; t=np.linspace(0,1,n); wv=np.sin(math.pi*np.clip(t*.95+.03,0,1))**.62; B=np.linspace(0,TAU,mm,endpoint=False); C=np.c_[sg*(.205-.085*t**1.4),.250+.055*np.sin(math.pi*t)+.045*t*t,.33-.98*t]
+        n=20; mm=14; t=np.linspace(0,1,n); wv=np.sin(math.pi*np.clip(t*.976+.004,0,1))**.60; B=np.linspace(0,TAU,mm,endpoint=False); C=np.c_[sg*(.125+.080*np.clip(t/.26,0,1)**.7-.085*t**1.4),.250+.055*np.sin(math.pi*t)+.045*t*t,.33-.98*t]
         P=np.array([[C[i]+[math.cos(x)*.075*wv[i]+sg*.010,math.sin(x)*.150*wv[i]*(1.12-.45*t[i]),0] for x in B] for i in range(n)]).reshape(-1,3); q.add('swan',P,grid_faces(n,mm,True)[:,::-1],crease=80)
         for row,(k0,L,wd) in enumerate(((7,.30,.070),(8,.36,.062))):                                        # coverts, then flight feathers, each half hidden by the next
             for i in range(k0): f=i/(k0-1); quill((sg*(.262-.03*row-.055*f),.375-.20*f,.06-.17*row-.10*f),(sg*(-.10+.02*row),-.02+.05*f,-1.),L*(1.1-.2*f),wd,-.10+.12*f,i+row)
@@ -158,7 +158,7 @@ def boat(b,c,a):
     m=9; zz=np.linspace(-2.18,2.18,41); hb=np.array([side(-.035+.10*abs(z/L)**3,z) for z in zz])-.020                                                             # bottom boards lie above the waterline and run out to the planking
     for i in range(m): a0_,c_=-1+2*i/m,-1+2*(i+1)/m-.022; P=np.vstack([np.c_[a0_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz],np.c_[c_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),np.c_[P[:,0],P[:,2]],crease=30,tint=jit((.84,.76,.66),.10))
     P=np.vstack([np.c_[-hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz],np.c_[hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),crease=30,tint=(.18,.15,.13))
-    for z in (-1.6,-.55,.65,1.65): Q=np.array([(-.02,-.02),(-.10,.12),(-.20,.30)]); [bar(q,'oak',(sg*(in_(-.02,z,.02)-.062),-.02,z),(sg*(in_(.10,z,.02)-.062),.10,z),.022,5) or bar(q,'oak',(sg*(in_(.10,z,.02)-.062),.10,z),(sg*(in_(.33,z,.02)-.062),.33,z),.022,5) for sg in (-1,1)]
+    for z in (-1.6,-.55,.65,1.65): Q=np.array([(-.02,-.02),(-.10,.12),(-.20,.30)]); [bar(q,'oak',(sg*(in_(-.045,z,.03)-.062),-.02,z),(sg*(in_(.10,z,.03)-.070),.10,z),.022,5) or bar(q,'oak',(sg*(in_(.10,z,.02)-.062),.10,z),(sg*(in_(.33,z,.02)-.062),.33,z),.022,5) for sg in (-1,1)]
     for sg in (-1,1):                                                                                     # oars shipped: they lie on the three seats, blades over the stern boards
         p=np.array([sg*.17,.302,1.30]); e=np.array([sg*.20,.302,-1.30]); bar(q,'oak',p,e,.026,8,tint=(1.,.95,.84)); P,F,_=box((sg*.165,.302,1.52),(.15,.024,.50),.010); q.add('oak',P,F,crease=30,tint=(1.,.95,.84)); bar(q,'oak',e,e+[0,0,-.16],.019,7,tint=(.7,.6,.5)); w=side(.35,-.35); bar(q,'iron',(sg*w,.38,-.35),(sg*w,.47,-.35),.014,6); P,F,U=sweep([(sg*w,.47+.055+math.sin(a_)*.055,-.35+math.cos(a_)*.055) for a_ in np.linspace(-.5*math.pi+.5,2.5*math.pi-.5-math.pi,9)],ring(.012,5)); q.add('iron',P,F,U)
     P,F,U=sweep([(math.cos(a_)*.05,.50+math.sin(a_)*.05,-2.20) for a_ in np.linspace(0,TAU,13)[:-1]],ring(.011,5),closed=True); q.add('iron',P,F,U); bar(q,'iron',(0,.40,-2.20),(0,.455,-2.20),.013,5)
@@ -167,7 +167,7 @@ def pier(b,lt,H):
     """timber pier from the south shore, a covered landing stage at its end"""
     x0,x1=43.4,46.6; za,zb=654.,592.; y=1.15; r=np.random.default_rng(5); n=int((za-zb)/.235)
     zd=[z for z in np.linspace(za,zb,n)]
-    for i,z in enumerate(zd): w=(x1-x0)+r.uniform(-.05,.05); P,F,_=box(((x0+x1)/2+r.uniform(-.03,.03),y+r.uniform(-.006,.006),z),(w,.06,.215),.010); b.add('plank',P,F,crease=30,tint=jit((.92,.90,.88),.13))
+    for i,z in enumerate(zd): w=(x1-x0)+r.uniform(-.05,.05); P,F,_=box(((x0+x1)/2+r.uniform(-.03,.03),y+r.uniform(-.006,.006),z),(w,.06,.215),.010); b.add('plank',P,F,P[:,[2,0]]*[1,[1,-1][i%2]]+r.uniform(0,7,2),crease=30,tint=jit((.92,.90,.88),.13))          # every board is cut from another piece of wood
     for x in (x0+.35,(x0+x1)/2,x1-.35): P,F,_=box((x,y-.13,(za+zb)/2),(.16,.20,za-zb),.01); b.add('plank',P,F,crease=30,tint=(.6,.58,.56))
     ps=np.arange(zb+.2,za-4,4.4)
     for k,z in enumerate(ps):
@@ -181,7 +181,7 @@ def pier(b,lt,H):
         for x in ((x0-.02,x1+.02) if k==0 else (x1+.02,)): lamppost(b,(x,y,z+.0),2.5,.04,lt,1.35)
     # landing stage: broader deck with a light timber canopy whose lattice frames the castle
     P,F,_=box(((x0+x1)/2,y-.02,zb-2.2),(0,0,0),0)
-    for i in range(24): z=zb-.12-.235*i; P,F,_=box(((x0+x1)/2,y+r.uniform(-.006,.006),z),(6.6+r.uniform(-.05,.05),.06,.215),.010); b.add('plank',P,F,crease=30,tint=jit((.92,.90,.88),.13))
+    for i in range(24): z=zb-.12-.235*i; P,F,_=box(((x0+x1)/2,y+r.uniform(-.006,.006),z),(6.6+r.uniform(-.05,.05),.06,.215),.010); b.add('plank',P,F,P[:,[2,0]]*[1,[1,-1][i%2]]+r.uniform(0,7,2),crease=30,tint=jit((.92,.90,.88),.13))
     for x in (x0-1.6,x1+1.6):
         for z in (zb-.5,zb-5.2): P,F,U=lathe([(.14,-3.4),(.14,.2),(.125,y+.95),(.15,y+1.0),(.15,y+1.08),(0,y+1.12)],12); b.add('plank',P+[x,0,z],F,U,crease=40,tint=(.8,.78,.74))
         P,F,_=box((x,y-.13,zb-2.8),(.16,.2,5.6),.01); b.add('plank',P,F,crease=30,tint=(.6,.58,.56))

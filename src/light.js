@@ -10,7 +10,7 @@ const v = x => ({ value: x }), KEYS = ['zenith', 'midOpp', 'midSun', 'horOpp', '
 export const ENV = {
   uSun: v(SUN.clone()), uSunH: v(new THREE.Vector2(SUN.x, SUN.z).normalize()), uSunTan: v(SUN_TAN), uSunCol: v(new THREE.Vector3()), uMoon: v(new THREE.Vector3()), uSky: v(KEYS.map(() => new THREE.Vector3())), uFogShade: v(new THREE.Vector3()), uFogSun: v(new THREE.Vector3()), uHaze: v(new THREE.Vector3()),
   uSH: v(Array.from({ length: 9 }, () => new THREE.Vector3())), uTime: v(0), uLit: v(1), uLampK: v(1), uMirror: v(0), uDawn: v(1),
-  tFogA: v(null), tFogL: v(null), tClouds: v(null), tFarM: v(null), tNearM: v(null), uFogD: v(new THREE.Vector4(.00125, .0022, .00115, .00034)), uFogH: v(new THREE.Vector4(8, 27, 58, 70)), uFogK: v(1), uHazeB: v(new THREE.Vector3(.000074, .000128, .000246)),
+  tFogA: v(null), tFogL: v(null), tClouds: v(null), tFarM: v(null), tNearM: v(null), uFogD: v(new THREE.Vector4(.00125, .0022, .00115, .00034)), uFogH: v(new THREE.Vector4(8, 27, 58, 70)), uFogK: v(1), uHazeB: v(new THREE.Vector3(.000090, .000134, .000212)), uHerP: v(new THREE.Vector3(0, -99, 0)),
 };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** the sky without clouds: same words as skyBase() in GLSL, needed here to integrate the ambient light */
@@ -25,6 +25,6 @@ export function setDawn(t) {
   // order-2 harmonics of sky above, lake and wooded shore below
   const N = 640, sh = Array.from({ length: 9 }, () => [0, 0, 0]);
   for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), p = i * 2.399963, d = [Math.cos(p) * r, y, Math.sin(p) * r]; let c = sky([d[0], Math.abs(y), d[2]], S); if (y < 0) c = c.map((x, j) => x * .58 + S.sunCol[j] * up * .024); const B = [.282095, .488603 * d[1], .488603 * d[2], .488603 * d[0], 1.092548 * d[0] * d[1], 1.092548 * d[1] * d[2], .315392 * (3 * d[2] * d[2] - 1), 1.092548 * d[0] * d[2], .546274 * (d[0] * d[0] - d[1] * d[1])]; for (let k = 0; k < 9; k++) for (let j = 0; j < 3; j++) sh[k][j] += c[j] * B[k] * 4 * Math.PI / N; }
-  { const m = 2.3 * (1 - smooth(0, .55, t)); ENV.uMoon.value.set(.50 * m, .60 * m, 1. * m); }
-  const nk = 1 + .22 * (1 - smooth(0, .6, t)); sh.forEach((c, k) => ENV.uSH.value[k].set(...c.map((x, j) => x * nk * (1 + (1 - t) * [.02, .02, .08][j])))); return S;          // before sunrise the whole sky is the lamp; the stone answers it a little more than the eye expects
+  { const m = 1.5 * (1 - smooth(0, .55, t)); ENV.uMoon.value.set(.50 * m, .60 * m, 1. * m); }
+  const nk = 1 - .22 * (1 - smooth(0, .6, t)); sh.forEach((c, k) => ENV.uSH.value[k].set(...c.map((x, j) => x * nk * (1 + (1 - t) * [.02, .02, .08][j])))); return S;          // before sunrise the sky is the lamp and everything under it is darker than the lamp
 }

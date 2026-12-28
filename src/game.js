@@ -32,7 +32,7 @@ class Nav {
 const CAMS = { lake: { pos: VIEWS.hero.pos, at: VIEWS.hero.at, fov: 46, min: 60, max: 900 }, castle: { pos: [-62, 15, 128], at: [2, 24, 0], fov: 42, min: 30, max: 420 }, her: { fov: 44, min: 2.2, max: 60 } };
 export class Game {
   constructor(W, cam, ctl, el, ui, cap) {
-    Object.assign(this, { W, cam, ctl, el, ui, cap }); this.L = W.meta.lanterns; this.on = this.L.map(() => false); this.lit = 0; this.dawn = 0; this.dawnT = 0; this.pos = new THREE.Vector2(45, 583.2); this.vel = new THREE.Vector2(); this.yaw = .25; this.raise = 0; this.raiseT = 0; this.path = []; this.keys = new Set(); this.mode = 'lake'; this.fly = null; this.auto = false; this.time = 0; this.want = null; this.trail = 0; this.drag = 9; this.envT = 0; this.y = 0; this.look = [0, 0]; this.sound = new Sound(); this.wait = 0; this.fin = 0; this.farDone = true;
+    Object.assign(this, { W, cam, ctl, el, ui, cap }); this.L = W.meta.lanterns; this.on = this.L.map(() => false); this.lit = 0; this.dawn = 0; this.dawnT = 0; this.pos = new THREE.Vector2(36.5, 581); this.vel = new THREE.Vector2(); this.yaw = .25; this.raise = 0; this.raiseT = 0; this.path = []; this.keys = new Set(); this.mode = 'lake'; this.fly = null; this.auto = false; this.time = 0; this.want = null; this.trail = 0; this.drag = 9; this.envT = 0; this.y = 0; this.look = [0, 0]; this.sound = new Sound(); this.wait = 0; this.fin = 0; this.farDone = true;
     this.nav = new Nav(W.depthImage, this.L); if (!cap) { this.bind(); this.W.setDawn(0); ENV.uLit.value = 0; FLOCK.value = 0; this.place(0); }
   }
   // ---------------------------------------------------------------- input
@@ -55,13 +55,13 @@ export class Game {
   toLantern(i) { const [x, z] = this.L[i], dx = this.pos.x - x, dz = this.pos.y - z, l = Math.hypot(dx, dz) || 1; this.want = i; this.go(x + dx / l * 2.1, z + dz / l * 2.1); }
   view(m, dur = 3.2) {
     this.mode = m; this.state(); const c = CAMS[m], to = new THREE.Vector3(), at = new THREE.Vector3(), tall = innerWidth < innerHeight;
-    if (m === 'her') { at.set(this.pos.x, this.y + 1.05, this.pos.y); const nx = this.next(), a = nx ? Math.atan2(nx[0] - this.pos.x, nx[1] - this.pos.y) : Math.atan2(-this.pos.x, -this.pos.y); const b = a + Math.PI + .42; to.set(at.x + Math.sin(b) * 7, this.y + 2.5, at.z + Math.cos(b) * 7); } else { to.set(...c.pos); at.set(...c.at); if (tall && m === 'castle') to.sub(at).multiplyScalar(1.7).add(at); if (tall && m === 'lake') at.set(-10, 38, 0); }
+    if (m === 'her') { at.set(this.pos.x, this.y + 1.05, this.pos.y); const nx = this.next(), a = nx && this.on.some(Boolean) ? Math.atan2(nx[0] - this.pos.x, nx[1] - this.pos.y) : Math.atan2(-this.pos.x, -this.pos.y); const near = s => { const q = a + Math.PI + s * .42, u = at.x + Math.sin(q) * 7, w = at.z + Math.cos(q) * 7; return u > 37 && u < 53 && w > 582; }, b = a + Math.PI + (near(1) && !near(-1) ? -.42 : .42); to.set(at.x + Math.sin(b) * 7, this.y + 2.5, at.z + Math.cos(b) * 7); } else { to.set(...c.pos); at.set(...c.at); if (tall && m === 'castle') to.sub(at).multiplyScalar(1.7).add(at); if (tall && m === 'lake') at.set(-10, 38, 0); }
     this.ctl.minDistance = c.min; this.ctl.maxDistance = c.max; this.ctl.maxPolarAngle = m === 'her' ? 1.545 : m === 'castle' ? 1.60 : 1.63; this.drag = 9;
     if (!dur) { this.cam.position.copy(to); this.ctl.target.copy(at); this.cam.fov = c.fov; this.cam.updateProjectionMatrix(); this.fly = null; } else this.fly = { t: 0, dur, p0: this.cam.position.clone(), a0: this.ctl.target.clone(), p1: to, a1: at, f0: this.cam.fov, f1: c.fov };
   }
   next() { let b = null, bd = 1e9; this.L.forEach((l, i) => { if (this.on[i]) return; const d = Math.hypot(l[0] - this.pos.x, l[1] - this.pos.y); if (d < bd) { bd = d; b = l; } }); return b; }
   tour() { this.auto = !this.auto; if (this.auto) { if (this.on.every(Boolean)) this.reset(); if (this.mode !== 'her') this.view('her'); this.wait = .4; } else this.path = []; this.state(); }
-  reset() { this.on.fill(false); this.dawnT = 0; this.fin = 0; this.want = null; this.path = []; this.pos.set(45, 583.2); this.vel.set(0, 0); this.yaw = .25; this.W.lake.clear(); this.state(); if (this.mode === 'her') this.view('her', 2.4); this.ui.say('夜明け前に戻りました'); }
+  reset() { this.on.fill(false); this.dawnT = 0; this.fin = 0; this.want = null; this.path = []; this.pos.set(36.5, 581); this.vel.set(0, 0); this.yaw = .25; this.W.lake.clear(); this.state(); if (this.mode === 'her') this.view('her', 2.4); this.ui.say('夜明け前に戻りました'); }
   light(i) {
     if (this.on[i]) return; this.on[i] = true; const n = this.on.filter(Boolean).length, [x, z] = this.L[i]; this.raiseT = 1.8; this.sound.chime(n); this.state(); this.W.lake.ring(x, z, .045, 21, 2.6, 7, 1); this.W.lake.ring(x, z, .03, 2.2, .7, 2.6, .6);
     if (n === 7) { this.fin = 5.2; this.ui.say('七つの灯りがそろいました'); } else { this.dawnT = n * .045; this.ui.say(`灯籠がともりました　あと${7 - n}つ`); }

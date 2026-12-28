@@ -37,9 +37,16 @@ ${o.fragAir ? '' : 'aerial(cameraPosition,vWP,vT,vI);'}
 ${o.vertEnd || ''}`;
 const FP = o => /* glsl */`
 centroid varying vec4 vTint; centroid varying vec3 vWP,vWN; centroid varying float vSunV; uniform float uTime,uLit,uLampK,uMirror,uDawn; uniform vec3 uLampCol;
-${o.baked ? 'centroid varying vec4 vBN; centroid varying vec3 vBk;' : ''} ${NOISE} ${SKY} ${SHL}
+${o.baked ? 'centroid varying vec4 vBN; centroid varying vec3 vBk; uniform vec3 uHerP; float gWet=0.;' : ''} ${NOISE} ${SKY} ${SHL}
 ${o.fragAir ? AIR(...FOGQ.frag) : 'centroid varying vec3 vT,vI;'} ${o.ridgeFrag ? RIDGE : ''} ${LITAT} ${WATER}
 float gAO=1.,gCav=1.,gSunV=1.; vec3 gSunE=vec3(0.); vec3 gBent=vec3(0.,1.,0.);`;
+/** stone and wood that stand in the lake: a wet dark foot, green growth at the line, a pale rim of lime where the water used to stand. And the shadow that gathers under her hem on any floor */
+const SHORE = /* glsl */`
+if(vWP.y<.75){ float wn=fbm2(vec2(vWP.x+vWP.z,vWP.y*.5)*1.9)-.5, wl=.27+.20*wn; gWet=1.-smoothstep(wl-.05,wl+.05,vWP.y); vec3 d0=diffuseColor.rgb; diffuseColor.rgb=mix(d0,mix(d0*vec3(1.,.97,.93)*1.12,vec3(.30,.285,.25),.35),.55*smoothstep(.10,.02,abs(vWP.y-wl-.07))*smoothstep(-.18,.10,wn));
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.40,.39,.38),gWet); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.043,.017),gWet*.72*smoothstep(.17,.03,vWP.y+.16*(fbm2(vec2(vWP.x-vWP.z,vWP.y)*5.)-.5))); }
+`, HEM = /* glsl */`
+{ float hy=vWP.y-uHerP.y; if(abs(hy)<.45){ float hr=length(vWP.xz-uHerP.xz), hk=smoothstep(1.10,.60,hr)*smoothstep(.45,.10,abs(hy)); gAO*=1.-.80*hk; gSunV*=1.-.45*smoothstep(.86,.60,hr); } }
+`;
 /** adds tint, baked light, ridge shadow, harmonics ambient and air to a Standard/Physical material */
 export function patch(mat, o = {}) {
   mat.onBeforeCompile = s => {
@@ -47,8 +54,8 @@ export function patch(mat, o = {}) {
     let v = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP(o) + (o.vertPars || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vert || '')).replace('#include <project_vertex>', '#include <project_vertex>\n' + VM(o));
     if (o.vertNormal) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + o.vertNormal); s.vertexShader = v.replace('#include <normal_vertex>', '#include <normal_vertex>\nvNormal+=vec3(1.7e-5,2.3e-5,1.1e-5);');
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FP(o) + (o.fragPars || '')).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uMirror>.5&&vWP.y<-.02) discard;');
-    f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.noTint ? '' : 'diffuseColor.rgb*=vTint.rgb;') + (o.baked ? 'gAO=mix(.17*smoothstep(0.,.10,vBN.w)+.05,1.,pow(max(vBN.w,1e-4),.90)); gBent=vBN.xyz;' : '') + 'gSunV=vSunV;\n' + (o.color || ''));
-    f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.orm ? 'gCav=texelRoughness.r;' : '') + (o.rough || ''));
+    f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.noTint ? '' : 'diffuseColor.rgb*=vTint.rgb;') + (o.baked ? 'gAO=mix(.17*smoothstep(0.,.10,vBN.w)+.05,1.,pow(max(vBN.w,1e-4),.90)); gBent=vBN.xyz;' : '') + 'gSunV=vSunV;\n' + (o.color || '') + (o.baked ? (['ashlar', 'trim', 'rock', 'plank', 'paving'].includes(mat.name) ? SHORE : '') + HEM : ''));
+    f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.orm ? 'gCav=texelRoughness.r;' : '') + (o.rough || '') + (o.baked ? 'roughnessFactor=mix(roughnessFactor,.24,gWet*.85);' : ''));
     if (o.normalBegin) f = f.replace('#include <normal_fragment_begin>', o.normalBegin);
     else f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(2e-5,1e-5,3e-5));');
     if (o.normal) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + o.normal);
@@ -85,11 +92,11 @@ const GRIME = /* glsl */`
   float wall=1.-abs(vWN.y), occ=smoothstep(.70,.10,gAO), streak=smoothstep(.50,.84,str)*wall*smoothstep(.30,.62,big+occ*.40);
   diffuseColor.rgb*=.80+.24*big+.22*vast; diffuseColor.rgb*=mix(vec3(.92,.96,1.06),vec3(1.06,1.,.92),smoothstep(.35,.62,vast));
   diffuseColor.rgb*=mix(vec3(1.),vec3(.58,.56,.54),streak*.55); diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.64,.54),occ*.40);
-  float tide=1.-smoothstep(.12,.95+.5*big,vWP.y), damp=(1.-smoothstep(.6,4.2+3.*big,vWP.y))*smoothstep(.30,.60,big+.15); diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.55,.42),damp*.55*wall); diffuseColor.rgb*=mix(1.,.42,tide); gWet=tide; }`;
+  float damp=(1.-smoothstep(.6,4.2+3.*big,vWP.y))*smoothstep(.30,.60,big+.15); diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.55,.42),damp*.55*wall); }`;
 export function makeMaterials(tex) {
   const T = (n, rep) => { const o = {}; for (const [k, s] of [['map', 'c'], ['normalMap', 'n'], ['roughnessMap', 'r']]) { const t = tex[n + '_' + s].clone(); t.repeat.set(1 / rep, 1 / rep); t.needsUpdate = true; o[k] = t; } return o; };
   const std = (name, t, rep, p = {}, o = {}) => patch(new THREE.MeshStandardMaterial({ name, ...(t ? T(t, rep) : {}), roughness: 1, metalness: 0, shadowSide: THREE.DoubleSide, ...p }), { baked: true, orm: !!t, key: name, ...o });
-  const M = {}, wet = { fragPars: 'float gWet=0.;', rough: 'roughnessFactor=mix(roughnessFactor,.22,gWet*.8);' }, n2 = x => new THREE.Vector2(x, x), leafy = { side: THREE.DoubleSide, roughness: .55 };
+  const M = {}, wet = {}, n2 = x => new THREE.Vector2(x, x), leafy = { side: THREE.DoubleSide, roughness: .55 };
   M.ashlar = std('ashlar', 'ashlar', 4, { normalScale: n2(1.1), color: new THREE.Color(.99, 1.05, 1.25) }, { color: GRIME, ...wet });
   M.trim = std('trim', 'trim', 1.6, { color: new THREE.Color(1.14, 1.18, 1.30) }, { color: GRIME, ...wet });
   M.paving = std('paving', 'paving', 4, {}, { color: 'float gW2=1.-smoothstep(.1,.9,vWP.y); diffuseColor.rgb*=mix(1.,.45,gW2);', rough: 'roughnessFactor=mix(roughnessFactor,.2,gW2*.8);' });
@@ -102,7 +109,7 @@ export function makeMaterials(tex) {
   M.terracotta = std('terracotta', 'terracotta', .5); M.rope = std('rope', 'fabric', .06, { color: new THREE.Color(.42, .34, .22) });
   M.lead = std('lead', null, 1, { color: new THREE.Color(.17, .19, .22), roughness: .52, metalness: .55 }); M.iron = std('iron', null, 1, { color: new THREE.Color(.045, .05, .055), roughness: .5, metalness: .4 });
   M.gold = std('gold', 'gold', .6, { metalness: 1, color: new THREE.Color(1.05, .86, .58) }, { rough: 'roughnessFactor=clamp(roughnessFactor*1.05,.16,1.);' }); M.brass = std('brass', 'gold', .6, { metalness: 1, color: new THREE.Color(.82, .62, .36) }); M.bronze = std('bronze', 'gold', .6, { metalness: 1, color: new THREE.Color(.62, .44, .22) });
-  M.rock = std('rock', 'rock', 8, { normalScale: n2(1.2) }, { bakedSun: false, ...wet, fragPars: (wet.fragPars || '') + 'float gMoss=0.;', normal: 'normal=normalize(mix(normal,normalize(normalize(vNormal)+.22*(viewMatrix*vec4(n3(vWP*7.)-.5,0.,n3(vWP*7.+31.)-.5,0.)).xyz),gMoss*.86));', color: '{ float b=fbm3(vWP*.5), up=smoothstep(.35,.85,vWN.y); vec3 mo=vec3(.16,.22,.07)*(.6+.9*fbm3(vWP*3.1)); float k=up*smoothstep(.42,.62,b+.12*gAO)*smoothstep(.7,2.2,vWP.y); float b2=fbm3(vWP*vec3(.16,.5,.16)+3.); diffuseColor.rgb*=mix(vec3(1.35,1.28,1.28),vec3(2.15,2.00,1.90),smoothstep(.34,.66,b2))*(.62+.76*b); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.90,.74),smoothstep(.5,.75,fbm3(vWP*1.3+9.))*.6); diffuseColor.rgb=mix(diffuseColor.rgb,mo,k*.95); gMoss=k; float tide=1.-smoothstep(.06,.62+.4*b,vWP.y); gWet=tide; diffuseColor.rgb*=mix(1.,.45,tide); }' });
+  M.rock = std('rock', 'rock', 8, { normalScale: n2(1.2) }, { bakedSun: false, ...wet, fragPars: (wet.fragPars || '') + 'float gMoss=0.;', normal: 'normal=normalize(mix(normal,normalize(normalize(vNormal)+.22*(viewMatrix*vec4(n3(vWP*7.)-.5,0.,n3(vWP*7.+31.)-.5,0.)).xyz),gMoss*.86));', color: '{ float b=fbm3(vWP*.5), up=smoothstep(.35,.85,vWN.y); vec3 mo=vec3(.16,.22,.07)*(.6+.9*fbm3(vWP*3.1)); float k=up*smoothstep(.42,.62,b+.12*gAO)*smoothstep(.7,2.2,vWP.y); float b2=fbm3(vWP*vec3(.16,.5,.16)+3.); diffuseColor.rgb*=mix(vec3(1.35,1.28,1.28),vec3(2.15,2.00,1.90),smoothstep(.34,.66,b2))*(.62+.76*b); diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.90,.74),smoothstep(.5,.75,fbm3(vWP*1.3+9.))*.6); diffuseColor.rgb=mix(diffuseColor.rgb,mo,k*.95); gMoss=k; }' });
   M.leaf = std('leaf', null, 1, { ...leafy, color: new THREE.Color(.155, .205, .075) }, LEAF(.55)); M.needle = std('needle', null, 1, { ...leafy, roughness: .7, color: new THREE.Color(.060, .098, .058) }, LEAF(.25)); M.reed = std('reed', null, 1, { ...leafy, color: new THREE.Color(.36, .36, .17) }, { bakedSun: true, ...LEAF(.6) });
   M.petal = std('petal', null, 1, { ...leafy, color: new THREE.Color(.88, .80, .78) }, LEAF(.5)); M.pad = std('pad', null, 1, { side: THREE.DoubleSide, roughness: .34, color: new THREE.Color(.20, .30, .115) }, { bakedSun: true });
   M.swan = std('swan', null, 1, { roughness: .62, color: new THREE.Color(.84, .82, .80), side: THREE.DoubleSide }, { bakedSun: true, ...LEAF(.12) }); M.hull = std('hull', null, 1, { roughness: .30, color: new THREE.Color(.12, .27, .30) }, { bakedSun: true });

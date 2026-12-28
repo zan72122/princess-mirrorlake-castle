@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { patch } from './mat.js';
 import { ENV } from './light.js';
-const P = { uLag: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector2() }, uTipL: { value: 0 }, uAct: { value: 0 }, uBlink: { value: 0 }, uSmile: { value: 0 }, uHeld: { value: new THREE.Vector4(0, 0, 0, 1) } };
+const P = { uLag: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector2() }, uTipL: { value: 0 }, uAct: { value: 0 }, uBlink: { value: 0 }, uSmile: { value: 0 }, uHeld: { value: new THREE.Vector4(0, 0, 0, 1) }, uBase: { value: new THREE.Vector4(0, 0, 0, 0) } };
 /** cloth lags behind the glide, hair follows softly, the head turns toward what she looks at. aW runs 0 at the root to 1 at the hem or tip */
 const MOVE = k => /* glsl */`{ float w=aW; float t=uTime; float lift=${k.toFixed(3)};
   float hk=smoothstep(1.300,1.430,transformed.y); if(${k < .06 ? 'true' : 'false'}){ float a=uHead.x*hk,b=uHead.y*hk; mat2 R=mat2(cos(a),-sin(a),sin(a),cos(a)); vec3 q=transformed-vec3(0.,1.41,-.014); q.xz=R*q.xz; q.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*q.yz; transformed=q+vec3(0.,1.41,-.014); }
   float ph=atan(transformed.x,transformed.z); float br=sin(t*1.7)*.0016*smoothstep(1.02,1.16,transformed.y)*(1.-smoothstep(1.22,1.32,transformed.y)); transformed.z+=br;
-  vec2 d=vec2(sin(t*.9+ph*2.)*.5+sin(t*1.63+ph*3.+1.)*.3,cos(t*.77+ph*2.)*.5+cos(t*1.41+ph*3.)*.3)*.16; transformed.xz+=(uLag.xz+d*(.35+uAct))*lift*w*w; }`;
+  vec2 d=vec2(sin(t*.9+ph*2.)*.5+sin(t*1.63+ph*3.+1.)*.3,cos(t*.77+ph*2.)*.5+cos(t*1.41+ph*3.)*.3)*.16; transformed.xz+=(uLag.xz+d*(.35+uAct))*lift*w*w; }
+  if(uBase.w>0.){ vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz; float hh=wp.y-uBase.y, k=1.-smoothstep(.02,.78,hh), fl=max(.015,min(2.6,2.6-.4824*(wp.z-33.46))); transformed.y+=(fl-uBase.y+max(0.,.012-hh))*k*uBase.w; }`;          // on the water stair the cloth lies on the line of the step edges, before her and behind her
 /** living face: the upper lid rolls over the eyeball, a smile lifts mouth corners, cheeks and lower lid */
 const FACE = /* glsl */`if(position.y>1.41&&position.z>.03){ vec3 e=position; float sx=e.x<0.?-1.:1.; e.x=abs(e.x); vec3 q=e-vec3(.0335,1.4800,.0600); float ym=q.y-.085*q.x, r=length(q);
   float mu=.0092*(1.-pow(abs(clamp((q.x+.0010)/.0208,-1.,1.)),2.4)), ld=-.0093*(1.-pow(abs(clamp((q.x-.0025)/.0208,-1.,1.)),2.3)); float in1=1.-smoothstep(.0205,.0235,abs(q.x+.0004)*(r>.034?.7:1.));
@@ -15,7 +16,7 @@ const FACE = /* glsl */`if(position.y>1.41&&position.z>.03){ vec3 e=position; fl
   vec3 s=vec3(0.); vec3 m=e-vec3(.0195,1.4340,.0760); s+=vec3(.0020,.0026,-.0011)*exp(-dot(m,m)/1.1e-4); m=e-vec3(.0340,1.4530,.0680); s+=vec3(.0006,.0018,.0016)*exp(-dot(m,m)/1.9e-4); m=e-vec3(.0340,1.4690,.0800); s+=vec3(0.,.0016,.0004)*exp(-dot(m,m)/6.e-5);
   transformed=q+vec3(.0335,1.4800,.0600)+s*uSmile; transformed.x*=sx; }`;
 const TURN = /* glsl */`{ float hk=smoothstep(1.300,1.430,position.y); float a=uHead.x*hk,b=uHead.y*hk; objectNormal.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*objectNormal.xz; objectNormal.yz=mat2(cos(b),sin(b),-sin(b),cos(b))*objectNormal.yz; }`;
-const VP = 'uniform float uBlink,uSmile; uniform vec3 uLag; uniform vec2 uHead; uniform float uAct; varying vec3 vOP; varying vec2 vUvP; varying float vAOp;';
+const VP = 'uniform float uBlink,uSmile; uniform vec3 uLag; uniform vec2 uHead; uniform float uAct; uniform vec4 uBase; varying vec3 vOP; varying vec2 vUvP; varying float vAOp;';
 /** the little light in her palm */
 const HELD = 'vec3 hl=uHeld.xyz-vWP; float hd=dot(hl,hl); am+=uLampCol*uHeld.w*.20*max(0.,.35+.65*dot(nW,hl/sqrt(hd+1e-5)))/(.030+hd);';
 export function makePrincessMaterials(tex, mats) {
@@ -75,9 +76,9 @@ export class Princess {
     }
   }
   armMat(n) { const s = this.M[n], c = s.clone(); c.name = s.name + '_arm'; c.onBeforeCompile = s.onBeforeCompile; const k = s.customProgramCacheKey(); c.customProgramCacheKey = () => k; return c; }
-  depthMat(k) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, P, { uTime: ENV.uTime }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aW; uniform float uTime; uniform vec3 uLag; uniform vec2 uHead; uniform float uAct;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE(k)); }; m.customProgramCacheKey = () => 'prd' + k; return m; }
+  depthMat(k) { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, P, { uTime: ENV.uTime }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aW; uniform float uTime; uniform vec3 uLag; uniform vec2 uHead; uniform float uAct; uniform vec4 uBase;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MOVE(k)); }; m.customProgramCacheKey = () => 'prd' + k; return m; }
   /** place and light her: x, z, yaw, wand raise 0..1, head look yaw/pitch */
-  set(x, z, yaw, raise = 0, hy = 0, hp = 0, y = 0) { this.g.position.set(x, y, z); this.g.rotation.y = yaw; this.arm.rotation.set(-raise * .55, raise * .10, raise * -.10); P.uHead.value.set(hy, hp); this.g.updateMatrixWorld(true); const t = this.tip.clone().applyMatrix4(this.arm.matrixWorld); P.uHeld.value.set(t.x, t.y, t.z, P.uHeld.value.w); }
+  set(x, z, yaw, raise = 0, hy = 0, hp = 0, y = 0) { this.g.position.set(x, y, z); ENV.uHerP.value.set(x, y, z); P.uBase.value.set(x, y, z, Math.abs(x - 3) < 7 && z > 30 && z < 42.5 ? 1 : 0); this.g.rotation.y = yaw; this.arm.rotation.set(-raise * .55, raise * .10, raise * -.10); P.uHead.value.set(hy, hp); this.g.updateMatrixWorld(true); const t = this.tip.clone().applyMatrix4(this.arm.matrixWorld); P.uHeld.value.set(t.x, t.y, t.z, P.uHeld.value.w); }
   /** joy 0..1 opens the smile; eyes close briefly every few seconds, sometimes twice */
   face(t, joy, dt) { const k = 1 - Math.exp(-dt * 3); P.uSmile.value += (joy - P.uSmile.value) * k; const c = t % 4.3, n = Math.floor(t / 4.3) % 3 === 1; const b = x => { const u = (c - x) / .17; return u > 0 && u < 1 ? Math.sin(u * Math.PI) ** .7 : 0; }; P.uBlink.value = Math.max(b(2.2), n ? b(2.52) : 0); }
   cloth(vx, vz, dt) { const c = Math.cos(-this.g.rotation.y), s = Math.sin(-this.g.rotation.y), lx = vx * c + vz * s, lz = -vx * s + vz * c, k = 1 - Math.exp(-dt * 4); const q = .55 / (1 + Math.hypot(vx, vz) * .16); this.lag.x += (-lx * q - this.lag.x) * k; this.lag.z += (-lz * q - this.lag.z) * k; P.uLag.value.copy(this.lag); P.uAct.value += (Math.min(1, Math.hypot(vx, vz)) - P.uAct.value) * k; }

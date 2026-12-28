@@ -11,13 +11,13 @@ def hall(b,lt):
     # front: arcade below, two window storeys above
     W=flat_map((PX0,0,PZ1),(1,0,0)); w=PX1-PX0; H=[]; bay=w/7
     for i in range(7):
-        u=bay*(i+.5); o=arch_outline(3.35,5.7,'round',12,u,T0); H.append(o); voussoirs(b,W,o,.95); loop_sweep(b,'trim',W,o,[(.34,-.02),(.34,.07),(.28,.12),(.14,.12),(.09,.06),(0,.06),(0,0)],crease=30)
+        u=bay*(i+.5); o=arch_outline(3.35,5.7,'round',22,u,T0); H.append(o); voussoirs(b,W,o,.95); loop_sweep(b,'trim',W,o,[(.34,-.02),(.34,.07),(.28,.12),(.14,.12),(.09,.06),(0,.06),(0,0)],crease=30)
         P,F,_=box((0,0,0),(.46,.72,.30),.05); P[:,0]*=1+.25*(P[:,1]>0); b.add('trim',W(P[:,0]+u,P[:,1]+T0+5.78,P[:,2]+.10),F,crease=30)
         if i==3: H+=[arch_outline(2.5,5.2,'round',8,u,9.9),arch_outline(2.5,5.2,'gothic',8,u,15.9)]; continue        # the frontispiece has its own windows here
         H.append(window(b,W,u,10.6,1.35,3.0,G(2,(i*3%7+.5)/7),'round',t=.6,bars=(1,3))); H.append(window(b,W,u,16.3,1.25,3.3,G(3,(i*5%7+.5)/9),'gothic',t=.6,bars=(1,4)))
     wall(b,'ashlar',W,0,w,T0-1.2,PTOP,H,du=1.1,dy=1.1)
     for i in range(1,7):                                                                                     # half columns carry the pier faces, pilaster strips carry on above them
-        u=bay*i; c=W(u,T0,.02); column(b,c+[0,0,.10],5.6,.24); wbox(b,'trim',W,u,T0+5.85,.22,.95,.34,.62,.05)
+        u=bay*i; c=W(u,T0,.02); column(b,c+[0,0,.10],5.6,.24); wbox(b,'trim',W,u,T0+5.85,.22,.95,.34,.62,.05); wbox(b,'trim',W,u,T0+6.22,.17,.70,.52,.42,.03)              # the impost carries a block up to the cornice
         wbox(b,'ashlar',W,u,(9.4+PTOP-.8)/2,.09,.62,PTOP-.8-9.4,.24,.03,tint=(.99,.98,.96))
     # other faces
     B=flat_map((PX1,0,PZ0),(-1,0,0)); H=[]
@@ -59,7 +59,7 @@ def frontis(b,x,bay,ry,slope,e):
     for s in (-1,1): wbox(b,'oak',W,w/2+s*.52,10.62,-.36,.92,.92,.09,.02,tint=(.9,.85,.8)); wbox(b,'oak',W,w/2+s*.52,10.62,-.30,.66,.62,.05,.02,tint=(.8,.75,.7)); wbox(b,'brass',W,w/2+s*.09,11.35,-.29,.035,.22,.05,.01)
     for s in (-1,1):
         X=x+s*w/2; Q=np.array([(X,yb,z),(X,ye,z),(X,ye,PZ1+e-dz),(X,ry-.1,PZ1-.02),(X,yb,PZ1-.02)]); f=np.array([(0,1,2),(0,2,3),(0,3,4)]); b.add('ashlar',Q,f if s<0 else f[:,::-1],tess=1.2)
-        g=(yp-ye)/(w/2); ev=np.array([X+s*.34,ye-.34*g+.1,z-.32]); rd=np.array([x,yp+.1,z-.32]); eb=ev+[0,0,-dz-.5]; rb=rd+[0,0,-dr]; roof_face(b,*((ev,eb,rb,rd) if s>0 else (eb,ev,rd,rb)),L=.44,tile=.46,seed=90+s)
+        g=(yp-ye)/(w/2); ev=np.array([X+s*.34,ye-.34*g+.1,z-.32]); rd=np.array([x,yp+.1,z-.32]); eb=ev+[0,0,-dz-.5]; rb=rd+[0,0,-dr]; roof_face(b,*((ev,eb,rb,rd) if s>0 else (eb,ev,rd,rb)),L=.44,tile=.46,seed=90+s); q0,q1=[np.array([X_,y_+.05,PZ1+e-(y_-ry)/slope+.03]) for X_,y_ in ((ev[0],ev[1]),(x,yp+.1))]; P,F,U=sweep([q0-(q1-q0)*.06,q0,(q0+q1)/2,q1],rect(.52,.07,.02),up=(0,0,1)); b.add('lead',P,F,U,crease=30)                     # valley gutter of sheet lead where the gable roof meets the big one
         P,F,U=sweep([(X+s*.12,ye-.12*g,z-.02),(x,yp+.16,z-.02)],rect(.52,.34,.05),up=(0,0,1)); b.add('trim',P,F,U,crease=30,tess=1.)
         for k in range(1,9): t=k/9; c=np.array([X+(x-X)*t+s*.12,ye+(yp-ye)*t+.16,z-.02]); crocket(b,c,s)
         c=np.array([X,0,z+.02]); P,F,_=box((X,(yb+ye)/2+.9,z-.06),(.74,ye-yb+1.8,.74),.06); b.add('trim',P,F,crease=30,tess=1.2); pinnacle(b,(X,ye+1.8,z-.06),.74)
@@ -133,10 +133,10 @@ def great(b,lt):
     # a slim oriel turret hangs on the shaft and breaks its outline
     a=-1.0; t=c+[math.sin(a)*(r+.75),0,math.cos(a)*(r+.75)]; P,F,U=lathe([(.05,27.2),(.35,27.5),(.62,28.6),(1.05,29.6),(1.50,30.5),(1.72,31.4),(1.72,31.7)],22,cum=True); b.add('trim',P+t,F,U,crease=40); tower(b,t+[0,0,0],1.62,31.6,40.2,8.2,[(a+q,y,.5,1.35,'round',G(6,.5+.05*i)) for i,(q,y) in enumerate(((0,33.0),(1.0,35.1),(-1.0,35.1),(0,37.2)))],over=.22,seed=21,courses=(32.3,),vane=2.0,batter=False,lights=G(6,.8)); return c
 def lucarne(b,c,a,y,r,order):
-    R=roty(a); q=Builder(); W=flat_map((-.55,0,0),(1,0,0)); o=window(q,W,.55,.25,.55,.95,order,'round',t=.2,bars=(0,1),s=.4,sill=False,curtain=False); wall(q,'trim',W,0,1.1,-.2,1.35,[o],outer=[(0,-.2),(1.1,-.2),(1.1,1.3),(.55,2.15),(0,1.3)],du=2,dy=2)
-    for s in (-1,1): P=np.array([(s*.55,-.2,0),(s*.55,1.3,0),(s*.55,1.3,-1.3),(s*.55,-.2,-.5)]); q.add('trim',P,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)])); A=np.array([(s*.70,1.12,.14),(0,2.28,.14),(0,2.28,-2.),(s*.70,1.12,-1.5)]); q.add('slate',A,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)]),tint=(.35,.5,.55)); q.add('slate',A-[s*.03,.05,0],np.array([(0,1,2),(0,2,3)])[:,::-1] if s<0 else np.array([(2,1,0),(3,2,0)])[:,::-1],tint=(.2,.3,.34))
-    finial(q,np.array([0,2.22,.05]),.35); k=.24/3.4/.70; X=np.linspace(-.66,.66,13)                                                                       # apron dressed down over the slates, following the cone
-    P=np.array([[ (x,y_,math.sqrt((r*(1-k*y_))**2-x*x)-r+o) for x in X] for y_,o in ((.04,.02),(.02,.075),(-.40,.085),(-.46,.10),(-.47,.02))]).reshape(-1,3); q.add('lead',P,grid_faces(5,13)[:,::-1],crease=40); b.merge(q,R,c+[math.sin(a)*r,y,math.cos(a)*r])
+    R=roty(a); q=Builder(); fz=.20; W=flat_map((-.55,0,fz),(1,0,0)); o=window(q,W,.55,.25,.55,.95,order,'round',t=.2,bars=(0,1),s=.4,sill=False,curtain=False); wall(q,'trim',W,0,1.1,-.66,1.35,[o],outer=[(0,-.66),(1.1,-.66),(1.1,1.3),(.55,2.15),(0,1.3)],du=2,dy=2); o2=offset(np.asarray(o),.05); q2,T2=cdt([o2],[]); q.add('room',W(q2[:,0],q2[:,1],np.full(len(q2),-.17)),T2,q2,w=order,tint=(1.1,1.05,1.))          # the drum of the spire runs close behind: the lit room is only a hand deep
+    for s in (-1,1): P=np.array([(s*.55,-.66,fz),(s*.55,1.3,fz),(s*.55,1.3,-1.3),(s*.55,-.66,-.5)]); q.add('trim',P,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)])); A=np.array([(s*.70,1.12,.14+fz),(0,2.28,.14+fz),(0,2.28,-2.),(s*.70,1.12,-1.5)]); q.add('slate',A,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)]),tint=(.35,.5,.55)); q.add('slate',A-[s*.03,.05,0],np.array([(0,1,2),(0,2,3)])[:,::-1] if s<0 else np.array([(2,1,0),(3,2,0)])[:,::-1],tint=(.2,.3,.34))
+    finial(q,np.array([0,2.22,.05+fz]),.35); k=.24/3.4/.70; X=np.linspace(-.60,.60,13)                                                                       # apron dressed down over the slates, following the cone
+    P=np.array([[ (x,y_,math.sqrt((r*(1-k*y_))**2-x*x)-r+o) for x in X] for y_,o in ((-.40,.02),(-.42,.070),(-.74,.075),(-.77,.085),(-.78,.02))]).reshape(-1,3); q.add('lead',P,grid_faces(5,13)[:,::-1],crease=40,tint=(.46,.55,.60)); b.merge(q,R,c+[math.sin(a)*r,y,math.cos(a)*r])
 def bell(b,c):
     P,F,U=lathe([(.95,-1.55),(1.02,-1.50),(.98,-1.40),(.80,-1.10),(.66,-.70),(.60,-.35),(.50,-.12),(.30,-.02),(0,0)],28,cum=True); b.add('bronze',P+c,F,U,crease=40); b.add('bronze',P*[.9,.96,.9]+c,F[:,::-1],U,crease=40)
     for y,r in ((-1.28,.93),(-.55,.655),(-.45,.64)): P,F,U=sweep([(math.sin(a)*r,y,math.cos(a)*r) for a in np.linspace(0,TAU,28,endpoint=False)],ring(.022,5),closed=True); b.add('bronze',P+c,F,U,crease=60)
@@ -174,11 +174,13 @@ def terrace(b,lt):
     for i in range(len(O)-1):
         p,q=np.array(O[i]),np.array(O[i+1]); L=np.linalg.norm(q-p); S=flat_map((p[0],0,p[1]),(q[0]-p[0],0,q[1]-p[1])); wall(b,'ashlar',S,0,L,-3.4,T0,[],du=1.2,dy=1.2)
         for (yy,h,dp) in ((T0-.12,.30,.24),(.55,.24,.20)): wbox(b,'trim',S,L/2,yy,.05,L+.12,h,dp,.05,tess=1.3)
-        for u in np.arange(1.8,L-1,3.6): wbox(b,'ashlar',S,u,-1.1,.18,.9,3.9,.42,.05,tint=jit((.95,.95,.94),.03))
+        for u in np.arange(1.8,L-1,3.6): wbox(b,'ashlar',S,u,-1.1,.18,.9,3.9,.42,.05,tint=jit((.95,.95,.94),.03)); Q=np.array([(-.02,0),(-.02,.62),(.39,0)]); P=np.vstack([S(np.full(3,u+s*.45),.85+Q[:,1],Q[:,0]) for s in (-1,1)]); b.add('trim',P,orient(P,np.array([(0,1,2),(3,5,4),(0,3,4),(0,4,1),(1,4,5),(1,5,2),(2,5,3),(2,3,0)])),crease=20,tint=(.80,.77,.73))          # buttresses with a weathered slope
         if i==3: balustrade(b,p,(sx0-.35,33.),T0); balustrade(b,(sx1+.35,33.),q,T0,post1=False)
         else: balustrade(b,p,q,T0,post0=True,post1=False)
-    n=16; rise=(T0+.95)/n; run=.46
-    for i in range(n): y=T0-rise*(i+1); P,F,_=box(((sx0+sx1)/2,y+rise/2-.55,33.+run*(i+.5)+.02),(sx1-sx0,rise+1.1,run+.04),.03); b.add('paving',P,F,crease=30,tess=1.3)
+    n=16; rise=(T0+.95)/n; run=.46; rg=np.random.default_rng(16)
+    for i in range(n):
+        y=T0-rise*(i+1); cut=np.r_[sx0,np.sort(np.linspace(sx0,sx1,7)[1:-1]+rg.uniform(-.28,.28,5)+(.40 if i%2 else -.40)),sx1]
+        for a_,z_ in zip(cut[:-1],cut[1:]): P,F,_=box(((a_+z_)/2,y+rise/2-.55+rg.uniform(-.004,.004),33.+run*(i+.5)+.02),(z_-a_-.012,rise+1.1,run+.04),.022); b.add('trim',P,F,crease=30,tint=jit((.90,.86,.83),.05))          # slabs that break joint from step to step
     for x in (sx0-.36,sx1+.36):                                                                             # cheek walls step down with the stair and end in lamp plinths at the water
         z1=33.+run*n; P=np.array([(x+s*.34,y,z) for s in (-1,1) for (y,z) in ((-3.2,32.9),(T0+.42,32.9),(T0+.42,33.6),(.72,z1-1.3),(.72,z1),(-3.2,z1))]); F=np.vstack([tri4([(a,(a+1)%6,(a+1)%6+6,a+6) for a in range(6)]),np.array([(0,2,1),(0,3,2),(0,5,3),(5,4,3),(6,7,8),(6,8,9),(6,9,11),(11,9,10)])]); b.add('trim',P,orient(P,F),crease=25,tess=1.2); lamppost(b,(x,.72,z1-.55),2.5,G(0,.05 if x<0 else .12),lt,1.25)
     for i,(x,z) in enumerate(((-18.6,23.8),(-12.8,29.4),(18.8,29.4),(24.6,23.8))): lamppost(b,(x*.955,T0,z-.75),3.0,G(0,.2+.17*i),lt,1.25)
@@ -193,16 +195,18 @@ def rosette(b,p,r,tint,a,n=6):
     b.add('petal',np.array(P)+p,np.array(F),tint=tint,crease=25)
 def gate(b,lt):
     """gatehouse on the east spur of the rock, facing the bridge (+x)"""
-    x=47.; zc=-16.; y0=8.6; w=9.; S=flat_map((x,0,zc+w/2),(0,0,-1)); o=arch_outline(4.4,5.6,'gothic',10,w/2,y0); loop_sweep(b,'trim',S,o,[(0,.02),(0,-7.)],crease=30); loop_sweep(b,'trim',S,o,[(.42,-.02),(.42,.10),(.32,.18),(.14,.18),(.08,.08),(0,.08),(0,0)],crease=30); H=[o]+[window(b,S,w/2+s*1.6,y0+7.4,.9,2.1,G(5,.75),'gothic') for s in (-1,1)]; wall(b,'ashlar',S,0,w,y0-3.,y0+11.6,H,du=1.,dy=1.)
+    x=47.; zc=-16.; y0=8.6; w=9.; S=flat_map((x,0,zc+w/2),(0,0,-1)); o=arch_outline(4.4,5.6,'gothic',10,w/2,y0); jamb=np.vstack([o[1:],o[:1]])
+    for d0,d1 in ((0,.97),(.97,1.94),(2.46,3.6),(3.6,4.73),(4.73,5.87),(5.87,7.)): voussoirs(b,lambda U,Y,D,d0=d0: S(U,Y,np.asarray(D)-d0),o,d1-d0,L=.52)
+    loop_sweep(b,'trim',S,jamb,[(0,-1.94),(.34,-1.94),(.34,-2.46),(0,-2.46)],closed=False,crease=20,tint=(.40,.38,.37))                                # the slot the portcullis runs in
+    loop_sweep(b,'trim',S,o,[(.42,-.02),(.42,.10),(.32,.18),(.14,.18),(.08,.08),(0,.08),(0,0)],crease=30); H=[o]+[window(b,S,w/2+s*1.6,y0+7.4,.9,2.1,G(5,.75),'gothic') for s in (-1,1)]; wall(b,'ashlar',S,0,w,y0-3.,y0+11.6,H,du=1.,dy=1.)
     B=flat_map((x-7.,0,zc-w/2),(0,0,1)); wall(b,'ashlar',B,0,w,y0-3,y0+11.6,[arch_outline(4.4,5.6,'gothic',10,w/2,y0)]+[window(b,B,w/2+s*1.8,y0+7.4,.9,2.1,G(5,.85),'gothic') for s in (-1,1)],du=1.,dy=1.)
     for z,ud,o_ in ((zc+w/2,(1,0,0),x-7),(zc-w/2,(-1,0,0),x)): wall(b,'ashlar',flat_map((o_,0,z),ud),0,7.,y0-3,y0+11.6,[],du=1.2,dy=1.2)
     R=[(x-7,zc+w/2),(x,zc+w/2),(x,zc-w/2),(x-7,zc-w/2)]; band(b,R,y0+6.7,STRING); band(b,R,y0+11.6,CORN); ry=y0+11.8; ht=7.; e=.5; A=(x-7-e,ry,zc+w/2+e);B_=(x+e,ry,zc+w/2+e);C=(x+e,ry,zc-w/2-e);D=(x-7-e,ry,zc-w/2-e); r0=(x-3.5,ry+ht,zc+1.4); r1=(x-3.5,ry+ht,zc-1.4); roof_face(b,A,B_,r0,r0,seed=51); roof_face(b,B_,C,r1,r0,seed=52); roof_face(b,C,D,r1,r1,seed=53); roof_face(b,D,A,r0,r1,seed=54); crest(b,r0,r1); [finial(b,p,.9) for p in (r0,r1)]
     for s in (-1,1): tower(b,(x-.4,0,zc+s*(w/2+.6)),2.15,y0-2.6,y0+11.,8.4,[(math.pi/2+s*.3,y0+3,.5,1.5,'round',G(5,.7)),(math.pi/2-s*.2,y0+7.6,.5,1.5,'round',G(5,.8))],seed=55+s,courses=(y0+6.4,),lights=G(5,.9)); lantern(b,(x+.72,y0+4.4,zc+s*2.85),1.1,G(5,.66),lights=lt); arm(b,(x,y0+5.5,zc+s*2.85),.72)
-    P,F,_=box((x-3.5,y0-.15,zc),(7.4,.3,4.6),0); b.add('paving',P,F,tess=1.2)
-    for s in (-1,1):                                                                                         # stone slots the portcullis slides in
-        for q in (-.17,.17): P,F,_=box((x-2.2+q,y0+1.75,zc+s*2.12),(.18,3.5,.26),.03); b.add('trim',P,F,crease=30,tess=1.2)
-    for k in np.linspace(-1.9,1.9,9): yt=arch_top(o,w/2+k,y0,y0+5.6); bar(b,'iron',(x-2.2,y0+3.3+.12*(abs(k)>1.7),zc+k),(x-2.2,yt+.1,zc+k),.045,6)
-    for yy in (3.7,4.5,5.2): h=half(o,w/2,4.4,y0+yy)+.14; bar(b,'iron',(x-2.2,y0+yy,zc-h),(x-2.2,y0+yy,zc+h),.04,6)
+    P,F,_=box((x-3.5,y0-.14,zc),(7.4,.3,4.6),0); b.add('paving',P,F,tess=1.2)
+    for k in np.linspace(-1.62,1.62,9):                                                                      # portcullis, drawn up: every spike ends at the same height, bars and rails run on into the slot
+        yt=arch_top(o,w/2+k,y0,y0+5.6); P,F,_=box((x-2.2,(y0+3.42+yt+.30)/2,zc+k),(.075,yt+.30-y0-3.42,.075),.012); b.add('iron',P,F,crease=30); P,F,U=lathe([(0,-.24),(.052,-.02),(.052,.02),(0,.03)],4); b.add('iron',P+[x-2.2,y0+3.42,zc+k],F,U,crease=20)
+    for yy,hh in ((3.62,.15),(4.25,.085),(4.88,.085)): h=half(o,w/2,4.4,y0+yy)+.28; P,F,_=box((x-2.2+.055,y0+yy,zc),(.05,hh,2*h),.01); b.add('iron' if hh<.1 else 'oak',P,F,crease=30,tint=(1,1,1) if hh<.1 else (.55,.48,.42))
 def bridge(b,lt,x1=183.,n=8):
     """round arches: with their mirror image each one closes to a full circle"""
     x0=48.; zc=-16.; dz=-14.; yd=8.45; R=6.1; p=(x1-x0)/n; hw=3.1; f=lambda x: zc+dz*ss_((x-x0)/(x1-x0)); g=lambda x: yd+.9*math.sin(math.pi*np.clip((x-x0)/(x1-x0),0,1))
@@ -213,7 +217,7 @@ def bridge(b,lt,x1=183.,n=8):
     for sg in (1,-1):
         w=W(sg); H=[]
         for i in (range(n-1) if sg>0 else range(1,n)):                                                         # the bay on the bank is solid wall
-            u=p*(i+.5); o=np.array([(u-R,-2.5),(u+R,-2.5)]+[(u+R*math.cos(a),.35+R*math.sin(a)) for a in np.linspace(0,math.pi,25)]); H.append(o); loop_sweep(b,'trim',w,np.vstack([o[1:],o[:1]]),[(.62,-.02),(.62,.10),(.10,.10),(0,.04),(0,0)],closed=False,crease=30)                  # both feet go down to the same depth, open below
+            u=p*(i+.5); o=np.array([(u-R,-2.5),(u+R,-2.5)]+[(u+R*math.cos(a),.35+R*math.sin(a)) for a in np.linspace(0,math.pi,25)]); H.append(o); ring_stones(b,w,np.vstack([o[1:],o[:1]]),[(.62,-.02),(.62,.10),(.10,.10),(0,.04),(0,-.03)],.66)                  # both feet go down to the same depth, open below
             if sg>0:                                                                                          # barrel soffit from face to face
                 q=np.r_[[o[1]],o[2:],[o[0]]]; k=len(q); zz=np.linspace(0,1,6); P=np.array([[ (x0+a[0],a[1],zc+dz*ss_(a[0]/L)+hw-2*hw*t) for a in q] for t in zz]).reshape(-1,3); b.add('ashlar',P,grid_faces(6,k),np.array([[ (c*.6,t*2*hw) for c in range(k)] for t in zz]).reshape(-1,2),crease=40)
         ou=[(0,-3.5),(L,-3.5)]+[(u,g(x0+(u if sg>0 else L-u))) for u in np.linspace(L,0,46)]; ou=[(a,c) for a,c in ou]; wall(b,'ashlar',w,0,L,-3.5,8.5,[np.array([(max(.01,x),y) for x,y in h]) for h in H],outer=ou,du=1.3,dy=1.2)
@@ -236,6 +240,20 @@ def bridge(b,lt,x1=183.,n=8):
         for mat,prof in (('trim',[(-.02,-.30),(.22,-.22),(.28,-.02),(.28,.12),(-.45,.12)]),('ashlar',[(.12,.10),(.12,1.0),(.20,1.02),(.20,1.18),(-.36,1.18),(-.36,1.02),(-.28,1.),(-.28,-.02)])):
             P=np.vstack([V(us,np.full(18,yd+h),np.full(18,d)) for d,h in prof]); b.add(mat,P,grid_faces(len(prof),18),crease=27,tess=1.4)
         u=E-.2 if sg>0 else .2; wbox(b,'ashlar',V,u,yd-1.4,-.05,1.5,6.2,1.5,.05,tess=1.2); wbox(b,'trim',V,u,yd+1.78,-.05,1.8,.22,1.8,.06); P,F,U=lathe([(.62,0),(.50,.10),(.20,.18),(.20,.26),(.44,.48),(.46,.70),(.34,.92),(.0,1.04)],14); b.add('trim',P+V(np.array([u]),yd+1.88,-.05)[0],F,U,crease=50)
+def ring_stones(b,W,path,sec,pitch,gap=.022,mat='trim'):
+    """an arch ring cut into stones: each is the moulding swept over its own stretch, closed at the joints; a dark bed lies a little behind"""
+    path=np.asarray(path,float); s=np.r_[0,np.cumsum(np.hypot(*np.diff(path,axis=0).T))]; L=s[-1]; m=int(round(L/pitch)); m+=1-m%2; at=lambda q: np.c_[np.interp(q,s,path[:,0]),np.interp(q,s,path[:,1])]
+    def nrm(q): t=at(np.clip(q+.05,0,L))-at(np.clip(q-.05,0,L)); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9; return np.c_[t[:,1],-t[:,0]]
+    c=path.mean(0); sg=1 if ((at(np.array([L*.5]))-c)*nrm(np.array([L*.5]))).sum()>0 else -1; sec=np.asarray(sec,float); k=len(sec); T=tri_simple(sec)
+    def strip(q,sc,tint,caps):
+        p,n_=at(q),nrm(q)*sg; P=np.vstack([W(p[:,0]+n_[:,0]*o,p[:,1]+n_[:,1]*o,np.full(len(q),d)) for o,d in sc]); u=len(q); F=grid_faces(k,u); f=P[F[(k-2)*(u-1)+(u-1)//2 if False else 0]]
+        mid=P.mean(0); ctr=P.reshape(k,u,3)[:,u//2].mean(0); nn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); F=F if (nn*(P[F].mean(1)-ctr)).sum()>0 else F[:,::-1]; U=np.stack(np.broadcast_arrays(q[None]+rng.uniform(0,3),np.r_[0,np.cumsum(np.hypot(*np.diff(sec,axis=0).T))][:,None]),-1).reshape(-1,2); b.add(mat,P,F,U,crease=30,tint=tint)
+        if caps:
+            for i,j in ((0,1),(u-1,u-2)):
+                Q=P.reshape(k,u,3)[:,i]; d=Q.mean(0)-P.reshape(k,u,3)[:,j].mean(0); f=Q[T[0]]; G_=T if np.cross(f[1]-f[0],f[2]-f[0])@d>0 else T[:,::-1]; b.add(mat,Q,G_,crease=20,tint=tint)
+    for i in range(m):
+        key=i==m//2; a,z=L*i/m+gap/2,L*(i+1)/m-gap/2; sc=sec*[1.10 if key else 1.,1]+[[0,.05 if key else 0]]*k; strip(np.linspace(a,z,4),sc,jit((1.,.985,.96),.07),True)
+    strip(np.linspace(0,L,4*m+1),np.c_[sec[:,0]*.96+.012,sec[:,1]-.045],(.42,.40,.39),False)
 def ss_(t): t=np.clip(t,0,1); return t*t*(3-2*t)
 def curtain_wall(b,lt):
     """rear ward: wall walk with merlons between two drum towers"""

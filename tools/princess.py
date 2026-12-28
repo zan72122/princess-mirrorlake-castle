@@ -284,7 +284,7 @@ def sleeve(b,sg):
 def cape(b):
     """a length of silk gauze from the shoulder clasps, lifting behind her as she glides"""
     m,q=48,97; v=np.linspace(0,1,m); u=np.linspace(-1,1,q); VV,UU=np.meshgrid(v,u,indexing='ij'); half=np.interp(VV,[0,.12,.5,1],[.128,.150,.36,.60]); x=UU*half; y=np.interp(VV,[0,.15,.5,.8,1],[1.275,1.10,.62,.26,.055])-(1-VV)**3*.090*(1-UU**2)+.05*VV*UU**2*np.sin(VV*3); z=np.interp(VV,[0,.12,.30,.6,1],[-.075,-.135,-.225,-.46,-.98])-.040*(1-UU**2)*(1-VV)-.10*VV*(1-UU**2); f=np.sin(UU*17+1.5*np.sin(VV*2.1))*.55+np.sin(UU*29+2)*.30+np.sin(UU*47)*.15; z=z+f*(.004+.060*VV**1.1); x=x+np.cos(UU*17+1.5*np.sin(VV*2.1))*.020*VV
-    P=np.stack([x,y,z],-1); b.add('veil',P.reshape(-1,3),grid_faces(m,q),np.stack([UU*.5+.5,VV],-1).reshape(-1,2),crease=180,w=VV.reshape(-1)**1.2*1.15); rod_w(b,'silver',P[-1],.0016,5,np.full(q,1.15))
+    P=np.stack([x,y,z],-1); b.add('veil',P.reshape(-1,3),grid_faces(m,q),np.stack([UU*.5+.5,VV],-1).reshape(-1,2),crease=180,w=VV.reshape(-1)**1.2*1.15)
     for sg in (-1,1): lily(b,np.array([sg*.128,1.283,-.060]),norm(np.array([sg*.5,.6,-.35])),.0150,n=6,open_=1.1)
 def headcut(p): m=mir(p); d=body(p); return smax(d,-smax(np.maximum(almond(m),EY[2]+.002-p[...,2]),np.linalg.norm(m-EY,axis=-1)-(ER+.010),.001),.0009)
 def skin_part(i):

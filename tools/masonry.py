@@ -182,6 +182,7 @@ def voussoirs(b,W,o,depth,L=.44,floor=None,mat='trim',tint=(1.,.985,.96)):
     """the inside of an arch as laid stone: blocks with sunk, rounded joints, bonded in depth. o = closed outline of the opening; its bottom edge is left out"""
     o=np.asarray(o,float); n=len(o); y0=o[:,1].min(); e=[i for i in range(n) if abs(o[i,1]-y0)<1e-6 and abs(o[(i+1)%n,1]-y0)<1e-6]; k=(e[0]+1)%n if e else 0; o=np.roll(o,-k,0)
     if e and np.linalg.norm(o[-1]-o[0])<1e-9: o=o[:-1]
+    loop_sweep(b,mat,W,o,[(.036,-.004),(.036,-depth+.004)],closed=False,crease=40,tint=(.40,.38,.37))                       # bed behind the joints: no daylight through them
     c=o.mean(0); d=np.linalg.norm(np.diff(o,axis=0),axis=1); s=np.r_[0,np.cumsum(d)]; T=s[-1]; m=max(3,int(round(T/L))); at=lambda q: np.c_[np.interp(q,s,o[:,0]),np.interp(q,s,o[:,1])]
     J=.024; g=.022; D=np.array([0,.02,.5*depth-.13-g,.5*depth-.13,.5*depth-.13+g,.5*depth+.13-g,.5*depth+.13,.5*depth+.13+g,depth-.02,depth])
     for i in range(m):

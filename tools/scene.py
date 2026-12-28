@@ -28,10 +28,12 @@ def build(b,castle=True,seed=8):
         if k%4==0: cn.append((x,y-.2,z,r.uniform(3.5,7.5)))
         if k>=92: break
     for (x,z,h) in ((24.5,4.5,8.5),(28.,2.8,10.5),(32.5,3.6,7.),(27.,8.6,5.5),(35.,6.,5.),(-24.,1.,8.),(-22.5,-3.,6.5),(3.,-15.,7.),(9.,-19.,9.),(-12.,-18.,8.)): cn.append((x,max(top(x,z),0)-.2 if z>-1 or x<-20 else 8.1,z,h))
+    # the turf below the postern of the chapel yard is kept clear of bushes: people go down to the water there
+    way=np.array([(40.2,-10.1),(41.4,-8.6),(43.4,-6.6),(44.6,-4.2),(45.6,-1.6),(47.4,.8),(49.4,2.4)]);
     from scipy.spatial import cKDTree
     st=np.vstack([p[0].reshape(-1,3) for n_ in ('ashlar','trim') for p in b.parts[n_]]+[p[0].mean(1) for n_ in ('ashlar','trim') for p in b.parts[n_]]); kd=cKDTree(st)
     def clear(x,y,z,h): return min(kd.query([[x,y+h*f,z] for f in (.1,.3,.5,.7)])[0])>min(2.3,1.2+h*.12) and not (abs(z+16)<5.5 and x>36)          # room for the boughs, and never in the road
-    cn=[c for c in cn if clear(*c)]
+    cn=[c for c in cn if clear(*c) and np.hypot(way[:,0]-c[0],way[:,1]-c[2]).min()>2.6]
     for i,(x,y,z,h) in enumerate(cn[:26]): b.merge(conifer(h,200+i,tiers=13,near=1),roty(r.random()*TAU),(x,y,z))
     pier(b,lt,H)
     lan=[]
