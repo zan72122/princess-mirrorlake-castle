@@ -227,5 +227,8 @@
  "ways": 996,
  "stuck": 0,
  "slowest": 7.5,
- "stuck_list": []
+ "stuck_list": [],
+ "blank_frames": 1,
+ "play_frames": 66,
+ "size_changes": 1
 }

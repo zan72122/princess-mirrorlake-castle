@@ -174,7 +174,7 @@ for pts, w1, w0_, i0, mt in LK:
         if w < .0020: continue
         T_ = pts[-1] - pts[-2]; T_ /= np.linalg.norm(T_); x_ = np.cross(T_, [.3, 1, .2]); x_ /= np.linalg.norm(x_); B_ = np.stack([x_, np.cross(T_, x_), T_], 1); d = S_ @ B_.T; p, ir, it = hm.ray.intersects_location(np.tile(e + T_ * .0015, (len(d), 1)), d, multiple_hits=False); cl = np.zeros(len(d), bool); cl[ir] = (np.linalg.norm(p - e, axis=1) < .035); n += cl.mean() < .6
 R['rope_open'] = int(n)
-TI = GE.Builder(); PP.tiara(TI); bd = np.asarray(TI.parts['silver'][0][0], float).reshape(-1, 3); wv = bd @ np.array([1., 0, 0]); hs_ = trimesh.Trimesh(np.vstack([p for p in HP if p[:, 1].max() > 1.50]), np.arange(sum(len(p) for p in HP if p[:, 1].max() > 1.50)).reshape(-1, 3), process=False); e_ = np.linspace(wv.min(), wv.max(), 41); g_ = []; dd = trimesh.proximity.closest_point(hs_, bd)[1]
+TI = GE.Builder(); TI.parts['hair'] = list(H2.parts['hair']); PP.tiara(TI); bd = np.asarray(TI.parts['silver'][0][0], float).reshape(-1, 3); wv = bd @ np.array([1., 0, 0]); hs_ = trimesh.Trimesh(np.vstack([p for p in HP if p[:, 1].max() > 1.50]), np.arange(sum(len(p) for p in HP if p[:, 1].max() > 1.50)).reshape(-1, 3), process=False); e_ = np.linspace(wv.min(), wv.max(), 41); g_ = []; dd = trimesh.proximity.closest_point(hs_, bd)[1]
 for i in range(40): k = (wv >= e_[i]) & (wv <= e_[i + 1]); g_.append(dd[k].min()) if k.any() else 0
 R['tiara_gap'] = round(float(max(g_) * 1000), 1)
 sk = np.asarray(G2.parts['dress'][0][0], float).reshape(-1, 3); a_ = np.arctan2(sk[:, 0], sk[:, 2]); lo = [sk[(a_ >= x) & (a_ < x + math.tau / 72), 1].min() for x in np.linspace(-math.pi, math.pi, 73)[:-1]]; R['hem_lift'] = round(float((np.mean(lo) + .015) * 100), 1)
@@ -197,7 +197,14 @@ for sg in (-1, 1):
     for th_ in (0., .7, -.7): dl = np.array([-sg * math.cos(th_), 0, math.sin(th_)]); w_ = .75 * np.clip(1 - np.abs(z / 2.35) ** 2.6, 0, 1) ** .75; o = np.c_[sg * w_ * .8, y, z] - dl * 1.2; t, m = first(o @ RB.T + c, np.tile(dl @ RB.T, (len(z), 1))); n += int(((m == names.index('oak')) & (t < 1.6)).sum())
 R['boat_ends'] = n
 Q = GE.Builder(); b0(Q, (0, 0, 0), 0.); ir_ = [np.asarray(p[0], float).reshape(-1, 3) for p in Q.parts.get('iron', [])]; ir_ = [p for p in ir_ if .3 < p[:, 0].mean() and abs(p[:, 2].mean()) < 1.]; ir_.sort(key=lambda p: p[:, 1].mean()); from scipy.spatial import cKDTree
-R['oarlock_gap'] = round(float(cKDTree(ir_[-1]).query(ir_[0])[0].min() * 100), 2) if len(ir_) > 1 else None
+def apart(a, b):
+    """distance between two surfaces given as triangle soups (cm); 0 where an edge of one passes through the other"""
+    ma, mb = [trimesh.Trimesh(p, np.arange(len(p)).reshape(-1, 3), process=False) for p in (a, b)]
+    for p, m in ((a, mb), (b, ma)):
+        q = p.reshape(-1, 3, 3); e0 = q.reshape(-1, 3); e1 = np.roll(q, -1, 1).reshape(-1, 3); L_ = np.linalg.norm(e1 - e0, axis=1); ok = L_ > 1e-6; h, ir, _ = m.ray.intersects_location(e0[ok], (e1 - e0)[ok] / L_[ok][:, None], multiple_hits=False)
+        if len(ir) and (np.linalg.norm(h - e0[ok][ir], axis=1) <= L_[ok][ir]).any(): return 0.
+    return float(min(trimesh.proximity.closest_point(mb, a)[1].min(), trimesh.proximity.closest_point(ma, b)[1].min()) * 100)
+R['oarlock_gap'] = round(apart(ir_[-1], ir_[0]), 2) if len(ir_) > 1 else None
 VW = open(f'{D}/../src/views.js').read() if os.path.exists(f'{D}/../src/views.js') else ''; import re; g = re.search(r"front:\s*\{[^}]*pos:\s*\[([^\]]*)\][^}]*at:\s*\[([^\]]*)\][^}]*fov:\s*([\d.]+)", VW)
 if g:
     ep, at = [np.array([float(v) for v in g.group(i).split(',')]) for i in (1, 2)]; fv = math.tan(math.radians(float(g.group(3))) / 2); fw_ = at - ep; fw_ /= np.linalg.norm(fw_); rt = np.cross(fw_, [0, 1., 0]); rt /= np.linalg.norm(rt); up = np.cross(rt, fw_); q = s_[sum(TC[:3]):] / 65535.; r_ = q[:, 3]; P = np.c_[q[:, 0] * 9000 - 4500, q[:, 2] * 1500, q[:, 1] * 9000 - 4500]; hi_ = np.maximum(0, P[:, 1] - 2); kd = r_ * 389 % 1; low = np.exp(-hi_ / 5); body_ = ~((kd >= .16 + .30 * low) & (kd < .52 + .25 * low)); v = P - ep; zd = v @ fw_; k = body_ & (zd > 60) & (zd < 760); sx = .5 + .5 * (v @ rt) / (zd * fv * 16 / 9); sy = .5 - .5 * (v @ up) / (zd * fv); R['slope_shrubs'] = int((k & (sx > .745) & (sx < .99) & (sy > .5) & (sy < .648)).sum())
