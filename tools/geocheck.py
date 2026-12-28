@@ -19,7 +19,21 @@ yard_rock       spots in the ward (0.3 m grid) where rock or loose greenery is m
 band_door       doors crossed by a string course
 arch_bar        arches of the bridge with stone lying across the water between their feet
 road_boughs     trees whose crown can reach the bridge or the road beyond it
-sleeve_skin     share of the sleeve petals that lies under the skin of shoulder and arm (%)"""
+sleeve_skin     share of the sleeve petals that lies under the skin of shoulder and arm (%)
+-- added after the third audit --
+bodice_skin     sight lines round the bodice that meet skin before cloth (%)
+waist_gap       spots just outside the bodice where the eye, looking down, falls between bodice and skirt (%)
+dish_finger     share of the inside of the lotus dish through which a finger shows (%)
+tiara_gap       largest distance from the band of the tiara to the hair under it (mm)
+rope_open       ends of twisted hair that stop in the open as a cut tube
+hem_lift        height at which the outer cloth of the skirt ends above the water (cm)
+fleche_hole     sight lines on to the little spire of the chapel that pass its slates (%)
+fleche_spike    gilt ridge lilies that stand up through the floor of the little spire
+dorm_tile       share of the view into the dormers of the hall and wing that is filled by the slates of the main roof (%)
+flash_poke      share of the aprons under the spire dormers through which a slate shows (%)
+boat_ends       spots on the outside of the hull, bow and stern included, where a board of the inside shows
+oarlock_gap     distance between a rowlock and its pin (cm)
+slope_shrubs    bushes and stones with a body of their own on the slope behind the bridge (the part the front view shows)"""
 import sys, os, json, math
 D = os.path.abspath(sys.argv[1]); sys.path.insert(0, D); os.chdir(D)
 import numpy as np, trimesh, traceback, scene as SC, masonry as MA, castle as CA, props as PR, geo as GE
@@ -39,13 +53,16 @@ def merge(self, q, R=None, t=(0, 0, 0), *a, **k):
 GE.Builder.merge = merge; b0 = PR.boat
 def boat(b, c, a): BOAT.append((np.array(c, float), a)); return b0(b, c, a)
 PR.boat = boat; SC.boat = boat
-DOOR, DORM, BELL = [], [], []; d0 = MA.door
+DOOR, DORM, BELL, LUC, ROOFW = [], [], [], [], []; d0 = MA.door
 def door(b, W, cu, y0, w, h, *a, **k): DOOR.append((W, cu, y0, w, h, id(b))); return d0(b, W, cu, y0, w, h, *a, **k)
 MA.door = door; CA.door = door; l0 = CA.lucarne
-def lucarne(b, c, a, y, r, *q): DORM.append(np.array(c, float) + [math.sin(a) * r, y, math.cos(a) * r]); return l0(b, c, a, y, r, *q)
+def lucarne(b, c, a, y, r, *q): LUC.append((np.array(c, float), a, y, r)); DORM.append(np.array(c, float) + [math.sin(a) * r, y, math.cos(a) * r]); return l0(b, c, a, y, r, *q)
 CA.lucarne = lucarne; e0 = CA.bell
 def bell(b, c): BELL.append(np.array(c, float)); return e0(b, c)
 CA.bell = bell
+dm0 = CA.dormer
+def dormer(b, *a, **k): n = len(WIN); o = dm0(b, *a, **k); ROOFW.extend(WIN[n:]); return o
+CA.dormer = dormer
 a0 = GE.Builder.add; CALL = {}
 def add(self, mat, *a, **k):
     n = len(self.parts.get(mat, [])); a0(self, mat, *a, **k)
@@ -135,6 +152,55 @@ for (ax, az), (bx, bz) in (((150., -29.), (183., -30.)), ((183., -30.), (262., -
 TC = json.load(open(f'{D}/../public/assets/world.json'))['trees']; R['road_boughs'] = int((dmin[:sum(TC[:3])] < 7.0).sum())
 import princess as PP
 q = GE.Builder(); [PP.sleeve(q, sg) for sg in (-1, 1)]; C = np.vstack([np.asarray(p[0], float).reshape(-1, 3) for p in q.parts['dress']]); d = np.minimum(np.minimum(PP.body(C), PP.armL(C)), PP.armR(C)); R['sleeve_skin'] = round(float((d < .0004).mean() * 100), 1)
+# ---- added after the third audit
+def solid(q, mats): P = [np.asarray(p[0], float).reshape(-1, 3) for m in mats for p in q.parts.get(m, [])]; P = np.vstack(P); return trimesh.Trimesh(P, np.arange(len(P)).reshape(-1, 3), process=False)
+def hit1(ms, o, d): p, ir, it = ms.ray.intersects_location(o, d, multiple_hits=False); t = np.full(len(o), np.inf); t[ir] = np.linalg.norm(p - o[ir], axis=1); return t
+G2 = GE.Builder(); PP.gown(G2); cloth = solid(G2, [m for m in ('dress', 'sash', 'chemise', 'silver', 'gold') if m in G2.parts])
+Y, A = np.meshgrid(np.linspace(1.03, 1.178, 38), np.arange(360) * math.tau / 360); Y, A = Y.ravel(), A.ravel(); d = -np.c_[np.sin(A), 0 * A, np.cos(A)]; o = np.c_[0 * A, Y, 0 * A - .018] - d * .30; tc = hit1(cloth, o, d); ts = np.zeros(len(o))
+for _ in range(60): ts = np.minimum(ts + PP.body(o + d * ts[:, None]) * .9, .6)
+R['bodice_skin'] = round(float(((ts < tc - 2e-4) & (ts < .32)).mean() * 100), 2)
+X_, Z_ = PP.torso_r(A[:360 * 0 + 360], 1.06) if False else PP.torso_r(np.arange(360) * math.tau / 360, 1.06); A = np.arange(360) * math.tau / 360; rb_ = np.hypot(X_ * 1.045, (Z_ + .018) * 1.05); n = tot = 0
+for off in (.006, .012, .020, .030, .042):
+    r = rb_ + off; o = np.c_[np.sin(A) * r, np.full(360, 1.075), np.cos(A) * r - .018]; t = hit1(cloth, o, np.tile([0, -1., 0], (360, 1))); y = 1.075 - t; y = np.where(np.isfinite(y), y, 0); u = np.c_[np.sin(A), 0 * A, np.cos(A)]; tt = hit1(cloth, np.c_[u[:, 0] * .9, y + .001, u[:, 2] * .9 - .018], -u); ro = .9 - tt; bad = (ro - r > .012) & (ro < .9); n += int(bad.sum()); tot += 360
+R['waist_gap'] = round(100 * n / tot, 1)
+hc, hs, HM = getattr(PP, 'HOLD', (PP.WRR + PP.PDR * .072 + PP.PNR * .022, .105, np.eye(3))); r, a = np.meshgrid(np.linspace(0, .56, 40), np.arange(180) * math.tau / 180); h = np.interp(r, [0, .30, .56], [.02, .02, .06]) + .004; q = (np.stack([np.cos(a) * r, h, np.sin(a) * r], -1).reshape(-1, 3) * hs) @ np.asarray(HM).T + hc; w_ = r.ravel(); R['dish_finger'] = round(float(((PP.armR(q) < 0) * w_).sum() / w_.sum() * 100), 1)
+LK = []; k0 = PP.lock
+def lock(b, pts, w, t, mat='hair', tint=(1, 1, 1), taper=(.55, 1, 1, .8, .08), *q, **k): i0 = len(b.parts.get(mat, [])); k0(b, pts, w, t, mat, tint, taper, *q, **k); LK.append((np.asarray(pts, float), w * taper[-1], w * taper[0], i0, mat))
+PP.lock = lock; PP.rng = np.random.default_rng(3); H2 = GE.Builder(); PP.hair(H2); PP.lock = k0; HP = [np.asarray(p[0], float).reshape(-1, 3) for p in H2.parts['hair']]; n = 0
+hm = solid(H2, ['hair']); own = np.concatenate([np.full(len(p) // 3, i) for i, p in enumerate(HP)])
+S_ = np.array([[math.sin(e) * math.cos(f_), math.sin(e) * math.sin(f_), math.cos(e)] for e in (.35, .8, 1.25) for f_ in np.arange(8) * math.tau / 8])
+for pts, w1, w0_, i0, mt in LK:
+    for e, w in ((pts[-1], w1),):
+        if w < .0020: continue
+        T_ = pts[-1] - pts[-2]; T_ /= np.linalg.norm(T_); x_ = np.cross(T_, [.3, 1, .2]); x_ /= np.linalg.norm(x_); B_ = np.stack([x_, np.cross(T_, x_), T_], 1); d = S_ @ B_.T; p, ir, it = hm.ray.intersects_location(np.tile(e + T_ * .0015, (len(d), 1)), d, multiple_hits=False); cl = np.zeros(len(d), bool); cl[ir] = (np.linalg.norm(p - e, axis=1) < .035); n += cl.mean() < .6
+R['rope_open'] = int(n)
+TI = GE.Builder(); PP.tiara(TI); bd = np.asarray(TI.parts['silver'][0][0], float).reshape(-1, 3); wv = bd @ np.array([1., 0, 0]); hs_ = trimesh.Trimesh(np.vstack([p for p in HP if p[:, 1].max() > 1.50]), np.arange(sum(len(p) for p in HP if p[:, 1].max() > 1.50)).reshape(-1, 3), process=False); e_ = np.linspace(wv.min(), wv.max(), 41); g_ = []; dd = trimesh.proximity.closest_point(hs_, bd)[1]
+for i in range(40): k = (wv >= e_[i]) & (wv <= e_[i + 1]); g_.append(dd[k].min()) if k.any() else 0
+R['tiara_gap'] = round(float(max(g_) * 1000), 1)
+sk = np.asarray(G2.parts['dress'][0][0], float).reshape(-1, 3); a_ = np.arctan2(sk[:, 0], sk[:, 2]); lo = [sk[(a_ >= x) & (a_ < x + math.tau / 72), 1].min() for x in np.linspace(-math.pi, math.pi, 73)[:-1]]; R['hem_lift'] = round(float((np.mean(lo) + .015) * 100), 1)
+fc = np.array([21. + 8., 20.5 + 8.8 - 1.6, -5.25]); pr = np.array([(1.12, 4.7), (.86, 5.4), (.42, 8.6), (.07, 13.2)]); y, a = np.meshgrid(np.linspace(4.78, 8.6, 60), np.arange(240) * math.tau / 240); y, a = y.ravel(), a.ravel(); r = np.interp(y, pr[:, 1], pr[:, 0]); u = np.c_[np.sin(a), 0 * a, np.cos(a)]; tg = fc + u * r[:, None] + np.c_[0 * a, y, 0 * a]; n = 0
+for el in (0., .45, .8): dv = -u * math.cos(el) - np.array([0, math.sin(el), 0]); o = tg - dv * 1.6; t, m = first(o, dv); q = o + dv * np.where(np.isfinite(t), t, 9)[:, None] - fc; rr = np.interp(q[:, 1], pr[:, 1], pr[:, 0]); n += int(((m == names.index('oak')) | (np.hypot(q[:, 0], q[:, 2]) < rr * .955) & (q[:, 1] > 4.72)).sum())
+R['fleche_hole'] = round(100 * n / (3 * len(y)), 2)
+g = [np.asarray(p[0], float).reshape(-1, 3) - fc for p in b.parts['gold']]; R['fleche_spike'] = int(sum(1 for p in g if len(p) < 60 and np.hypot(p[:, 0], p[:, 2]).max() < .84 and 2.12 < p[:, 1].max() < 4.4))
+n = tot = 0; sl_ = [names.index(q) for q in ('slate', 'oak')]
+for W, cu, y0, w, h, *q in ROOFW:
+    if q[1] != main: continue
+    U, Y = np.meshgrid(cu + np.linspace(-.34, .34, 7) * w, y0 + np.linspace(.08, .74, 9) * h); U, Y = U.ravel(), Y.ravel(); a = W(U, Y, np.full(U.size, -.20)); e = W(U, Y, np.full(U.size, -1.70)); L = np.linalg.norm(e - a, axis=1); p, ir, it = ray.intersects_location(a, (e - a) / L[:, None], multiple_hits=True); l_ = np.linalg.norm(p - a[ir], axis=1); room = np.full(U.size, 9.); k = M[it] == names.index('room'); np.minimum.at(room, ir[k], l_[k]); k = np.isin(M[it], sl_) & (l_ < np.minimum(room[ir], L[ir]) - .01); n += len(np.unique(ir[k])); tot += U.size
+R['dorm_tile'] = round(100 * n / max(1, tot), 1)
+n = tot = 0
+for c, a, y, r in LUC:
+    if c[1] + y < 40: continue
+    k_ = .24 / 3.4 / .70; X, Y = np.meshgrid(np.linspace(-.52, .52, 40), np.linspace(-.46, -.70, 14)); X, Y = X.ravel(), Y.ravel(); Zr = np.sqrt((r * (1 - k_ * Y)) ** 2 - X * X) - r; Ra = GE.roty(a); o_ = np.array([math.sin(a) * r, y, math.cos(a) * r]) + c; dl = np.array([0, -.25, -1.]); dl /= np.linalg.norm(dl); P = np.c_[X, Y, Zr] - dl * .6; t, m = first(P @ Ra.T + o_, np.tile(dl @ Ra.T, (len(P), 1))); n += int((m == names.index('slate')).sum()); tot += len(P)
+R['flash_poke'] = round(100 * n / max(1, tot), 2)
+c, a = BOAT[0]; RB = GE.roty(a); n = 0; z, y = np.meshgrid(np.linspace(-2.33, 2.33, 221), np.linspace(-.06, .44, 26)); z, y = z.ravel(), y.ravel(); k = y < .27 + .24 * np.abs(z / 2.35) ** 2.2; z, y = z[k], y[k]
+for sg in (-1, 1):
+    for th_ in (0., .7, -.7): dl = np.array([-sg * math.cos(th_), 0, math.sin(th_)]); w_ = .75 * np.clip(1 - np.abs(z / 2.35) ** 2.6, 0, 1) ** .75; o = np.c_[sg * w_ * .8, y, z] - dl * 1.2; t, m = first(o @ RB.T + c, np.tile(dl @ RB.T, (len(z), 1))); n += int(((m == names.index('oak')) & (t < 1.6)).sum())
+R['boat_ends'] = n
+Q = GE.Builder(); b0(Q, (0, 0, 0), 0.); ir_ = [np.asarray(p[0], float).reshape(-1, 3) for p in Q.parts.get('iron', [])]; ir_ = [p for p in ir_ if .3 < p[:, 0].mean() and abs(p[:, 2].mean()) < 1.]; ir_.sort(key=lambda p: p[:, 1].mean()); from scipy.spatial import cKDTree
+R['oarlock_gap'] = round(float(cKDTree(ir_[-1]).query(ir_[0])[0].min() * 100), 2) if len(ir_) > 1 else None
+VW = open(f'{D}/../src/views.js').read() if os.path.exists(f'{D}/../src/views.js') else ''; import re; g = re.search(r"front:\s*\{[^}]*pos:\s*\[([^\]]*)\][^}]*at:\s*\[([^\]]*)\][^}]*fov:\s*([\d.]+)", VW)
+if g:
+    ep, at = [np.array([float(v) for v in g.group(i).split(',')]) for i in (1, 2)]; fv = math.tan(math.radians(float(g.group(3))) / 2); fw_ = at - ep; fw_ /= np.linalg.norm(fw_); rt = np.cross(fw_, [0, 1., 0]); rt /= np.linalg.norm(rt); up = np.cross(rt, fw_); q = s_[sum(TC[:3]):] / 65535.; r_ = q[:, 3]; P = np.c_[q[:, 0] * 9000 - 4500, q[:, 2] * 1500, q[:, 1] * 9000 - 4500]; hi_ = np.maximum(0, P[:, 1] - 2); kd = r_ * 389 % 1; low = np.exp(-hi_ / 5); body_ = ~((kd >= .16 + .30 * low) & (kd < .52 + .25 * low)); v = P - ep; zd = v @ fw_; k = body_ & (zd > 60) & (zd < 760); sx = .5 + .5 * (v @ rt) / (zd * fv * 16 / 9); sy = .5 - .5 * (v @ up) / (zd * fv); R['slope_shrubs'] = int((k & (sx > .745) & (sx < .99) & (sy > .5) & (sy < .648)).sum())
 if '-i' in sys.argv:                                                                    # closed bodies whose faces look inward
     from collections import Counter; bad_ = Counter()
     for C in KEEP:

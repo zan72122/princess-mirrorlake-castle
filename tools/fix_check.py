@@ -35,7 +35,7 @@ if '--write' in sys.argv:
     for f in [f for f in os.listdir(f'{R}/eye_regions') if f.endswith('.json')]: C[f[:-5]] = {q['name']: (q['x'], q['y'], q['w'], q['h']) for q in json.load(open(f'{R}/eye_regions/{f}'))}
     for f in os.listdir(f'{R}/eye_regions/extra'): C['x:' + f[:-5]] = C['c:' + f[:-5]] = {q['name']: (q['x'], q['y'], q['w'], q['h']) for q in json.load(open(f'{R}/eye_regions/extra/{f}'))}
     for p in P:
-        o += [f"## {p['id']}（{p['sev']}・{p['from']}）{p['issue']}", f"- 原因：{p.get('cause', '調査中')}", f"- 直し方：{p.get('change', '')}"] + (["- 「前」の値：監査第2回が見た版（`eye_audit2/`）。Phase B の途中で入った欠陥なので、凍結版とは比べない。"] if p.get('base') else []) + ['', '| 対象領域 | 座標 | 指標 | ねらい | 最小変化 | 前 | 後 | 判定 |', '|---|---|---|---|---|---|---|---|']
+        o += [f"## {p['id']}（{p['sev']}・{p['from']}）{p['issue']}", f"- 原因：{p.get('cause', '調査中')}", f"- 直し方：{p.get('change', '')}"] + ([f"- 「前」の値：監査第{p['base'][-1]}回が見た版（`{p['base']}/`）。Phase B の途中で入ったか形が変わった欠陥なので、凍結版とは比べない。"] if p.get('base') else []) + ['', '| 対象領域 | 座標 | 指標 | ねらい | 最小変化 | 前 | 後 | 判定 |', '|---|---|---|---|---|---|---|---|']
         for i, (s, r, m, w, l) in enumerate(p['targets']):
             v = s[4:] if s.startswith('lab:') else r.split(':')[0] if s == 'pair' else s; n = r.split(':')[-1]; c = C.get(v, {}).get(n); q = p.get('result', [])[i:i + 1]; b = q[0][0] if q else get(f"{R}/{p.get('base', 'eye_before')}", s, r, m)
             o.append(f"| {s}:{r} | {', '.join(map(str, c)) if c else {'bands': '深度帯', 'geo': '形の検査', 'run': '動作の検査'}.get(s, '')} | {m} | {W.get(w, w.replace('to:', '→ '))} | {l} | {b} | {q[0][1] if q else ''} | {('動いた' if q[0][2] else '動かない') if q else '未測定'} |")
