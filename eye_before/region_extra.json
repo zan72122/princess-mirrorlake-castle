@@ -217,5 +217,19 @@
    "dark_share": 0.0,
    "lap_rel": 31.21
   }
+ },
+ "front": {
+  "hill_slope": {
+   "L": 38.25,
+   "a": 5.83,
+   "b": 15.65,
+   "std": 28.18,
+   "specks_bright": 14.85,
+   "specks_dark": 7.23,
+   "mean": 90.89,
+   "range": 137.0,
+   "dark_share": 0.05,
+   "lap_rel": 22.46
+  }
  }
 }

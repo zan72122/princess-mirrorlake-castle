@@ -211,5 +211,33 @@
    "lap_rel": 17.25,
    "dL": -9.81
   }
+ },
+ "c_waist": {
+  "waist": {
+   "L": 30.53,
+   "a": 0.49,
+   "b": 10.57,
+   "std": 49.96,
+   "specks_bright": 39.29,
+   "specks_dark": 44.7,
+   "mean": 72.16,
+   "range": 168.0,
+   "dark_share": 2.03,
+   "lap_rel": 92.6
+  }
+ },
+ "c_fleche": {
+  "little_spire": {
+   "L": 27.74,
+   "a": 1.23,
+   "b": -9.51,
+   "std": 31.99,
+   "specks_bright": 2.03,
+   "specks_dark": 13.72,
+   "mean": 65.16,
+   "range": 131.0,
+   "dark_share": 1.24,
+   "lap_rel": 43.42
+  }
  }
 }
