@@ -3,6 +3,8 @@ import { ENV } from './light.js';
 import { NOISE, SKY, AIR, SHL, RIDGE } from './air.js';
 import { FOGQ, WATER } from './mat.js';
 export const NR = 20;
+/** rings that grow with distance: one triangle never reaches from under the eye to the horizon, where depth would lose its precision */
+function disc(n = 40, R = [0, 3, 8, 18, 38, 75, 140, 250, 440, 780, 1350, 2400]) { const p = [], ix = []; R.forEach((r, j) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832; p.push(Math.cos(a) * r, 0, Math.sin(a) * r); if (j) { const k = (i + 1) % n, A = (j - 1) * n; ix.push(A + i, A + k, A + n + i, A + k, A + n + k, A + n + i); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; }
 /** The lake: a second camera below the surface draws the real scene, ripples bend and stretch what it saw */
 export class Lake {
   constructor(geo, depthTex, q) {
@@ -29,10 +31,10 @@ void main(){
   vec3 col=F*rf*mix(vec3(1.),vec3(.965,.985,1.0),.6)+(1.-F)*(1.-bt)*(body*T+I); float edge=1.-smoothstep(.0,.05,dep); float alpha=1.-(1.-F)*bt; col+=vec3(1.,.62,.24)*crest*uGlow*T; col*=1.-edge*.35;
   { vec3 S=uSun, H=normalize(V+S); vec2 dl=-H.xz/max(H.y,.02)-g; float s2=rough*rough*2.+.00036+.0012*ruf, nl=max(S.y,.02); float Dn=exp(-dot(dl,dl)/(2.*s2))/(6.2832*s2); float Fs=.02+.98*pow(1.-max(0.,dot(V,H)),5.);          // the sun does not lie on the water as a disc: each ripple hands on a piece of it
     float gl=Dn*Fs/(4.*max(nv,nl)*max(nl,.05)); float lp=log2(max(px,.02)*3.), fp=floor(lp), q0=exp2(-fp); vec2 xr=mat2(.8,.6,-.6,.8)*x; float gn=mix(n2(xr*q0+t*.9)*n2(x*q0*1.7-t*.7),n2(xr*q0*.5+t*.9)*n2(x*q0*.85-t*.7),lp-fp);          // facets that happen to face the sun, always a few pixels large
-    float k=gl*nl*3.14159*ridgeSun(P+vec3(0.,1.,0.)); k*=.10+smoothstep(.16,.46,gn+.10*smoothstep(4.,40.,k))*1.9; col+=uSunCol*5.*(1.-exp(-k*.2))*T; }
+    float k=gl*nl*3.14159*ridgeSun(P+vec3(0.,1.,0.)); float cov=.74*smoothstep(-1.5,8.,log2(k+1e-3)), sp=smoothstep(1.-cov-.10,1.-cov+.16,smoothstep(.02,.52,gn)); col+=uSunCol*(min(k,.55)*.35+4.5*sp*(1.-exp(-k*.5)))*T; }
   gl_FragColor=vec4(min(col,vec3(40.)),alpha); }` });
     this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.userData.water = true;
-    this.bed = new THREE.Mesh(new THREE.CircleGeometry(2400, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ name: 'deep', uniforms: this.u, vertexShader: 'varying vec3 vWP; void main(){ vWP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.); }',
+    this.bed = new THREE.Mesh(disc(), new THREE.ShaderMaterial({ name: 'deep', uniforms: this.u, vertexShader: 'varying vec3 vWP; void main(){ vWP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.); }',
       fragmentShader: `varying vec3 vWP; uniform vec3 uSunCol; ${NOISE}${SKY}${SHL}${WATER} void main(){ gl_FragColor=vec4(lakeBody(6.5,skyLight(vec3(0.,1.,0.))/3.14159,uSunCol),1.); }` })); this.bed.position.y = -6.5; this.bed.frustumCulled = false; this.bed.userData.noDepth = true; this.bed.name = 'deep';
   }
   /** speed m/s, width of the wave packet m, life s, glow */

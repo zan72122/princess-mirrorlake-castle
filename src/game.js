@@ -15,7 +15,7 @@ class Nav {
   terrace(x, z, m) { let ins = true; for (let i = 0; i < TER.length; i++) { const [ax, az] = TER[i], [bx, bz] = TER[(i + 1) % TER.length], l = Math.hypot(bx - ax, bz - az), s = ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / l; if (-s < m) { ins = false; break; } } return ins; }
   free(x, z, m = 0) {
     if (Math.abs(x) > 795 || Math.abs(z) > 795) return false; const B = .75 + m;
-    if (x > -1.8 + B * .7 && x < 7.8 - B * .7 && z > 31 && z <= 41) return true; if (this.terrace(x, z, B)) return true; if (x > -23 - m && x < 29 + m && z > 6 && z < 41 && !(z > 41)) return false;
+    if (x > -1.8 + B * .7 && x < 7.8 - B * .7 && z > 31 && z <= 41) return true; if (this.terrace(x, z, B)) return Math.hypot(x + 16.6, z - 17.6) > 3.5 + B * .6 && Math.hypot(x - 20.0, z - 17.4) > 3.4 + B * .6; if (x > -23 - m && x < 29 + m && z > 6 && z < 41 && !(z > 41)) return false;
     if (this.depth(x, z) < .30 + m * .4) return false; if (z > 584.9 - m && z < 660 && x > 41 - m && x < 49 + m) return false;                                   // pier
     if (x > 40 && x < 200 && Math.abs(z + 23 + (x - 115) * .1) < 9 + m) return Math.abs(((x - 48) % 16.9 + 16.9) % 16.9 - 8.45) < 4.6;                                                            // under the arches, not through the piers
     for (const [a, b, r] of this.ob) if (Math.hypot(x - a, z - b) < r + m * .5) return false; return true;

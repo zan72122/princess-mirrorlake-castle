@@ -254,7 +254,7 @@ def gown_layers(b):
 def gown(b):
     n=288; m=80; th=np.linspace(0,TAU,n+1); v=np.linspace(0,1,m)**.92; T,Vv=np.meshgrid(th,v); P=skirt(T,Vv); UV=np.stack([T/TAU,Vv*.42],-1); F=grid_faces(m,n+1)[:, ::-1]; b.add('dress',P.reshape(-1,3),F,UV.reshape(-1,2),crease=180,w=Vv.reshape(-1))
     Pi=skirt(T,Vv,-.006); b.add('dress',Pi.reshape(-1,3)[(m-12)*(n+1):],grid_faces(12,n+1),np.tile([.5,.02],((12)*(n+1),1)),crease=180,w=np.repeat(v[m-12:],n+1),tint=(.55,.5,.6))
-    t2=np.linspace(0,TAU,433); rows=[skirt(t2,np.full_like(t2,vv),-.012+am*np.sin(t2*54+k*.2)) for k,(vv,am) in enumerate(((.86,0),(.90,.002),(.93,.005),(.955,.009),(.98,.013),(1.0,.017)))]; rows+=[rows[-1]*[1.004,1,1.004]-[0,.035,0],rows[-1]*[1.004,1,1.004]-[0,.085,0]]; b.add('chemise',np.concatenate(rows),grid_faces(8,433)[:, ::-1],crease=80,w=1.)          # the hem hangs into the water
+    t2=np.linspace(0,TAU,433); rows=[skirt(t2,np.full_like(t2,vv),-.011-am+am*np.sin(t2*54+k*.2)) for k,(vv,am) in enumerate(((.86,0),(.90,.002),(.93,.005),(.955,.009),(.98,.013),(1.0,.017)))]; rows+=[rows[-1]*[1.004,1,1.004]-[0,.035,0],rows[-1]*[1.004,1,1.004]-[0,.085,0]]; b.add('chemise',np.concatenate(rows),grid_faces(8,433)[:, ::-1],crease=180,w=1.)          # the hem hangs into the water
     # two whorls of lily petals, opening at the front
     petals(b,1,8,.90,.52,.010,TAU/16); petals(b,0,8,.66,.47,.026,0.); petals(b,2,9,.34,.40,.040,TAU/18); gown_layers(b)
     neck=lambda t: 1.200+.026*np.exp(-((np.abs(np.sin(t))-.40)/.20)**2)*(np.cos(t)>0)+.012*np.abs(np.sin(t))**3+.004*(np.cos(t)<0)-.016*np.exp(-(np.sin(t)/.13)**2)*(np.cos(t)>0)

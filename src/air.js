@@ -28,7 +28,7 @@ void aerial(vec3 ro,vec3 wp,out vec3 T,out vec3 I){
     float dy=p.y-y0; vec4 c1=colI(p.y), r=(abs(vec4(p.y+y0)*.5)-FY)/uFogH, e=1./cosh(clamp(r,-9.,9.)); 
     vec4 col=mix(e*e*ds,uFogH*(c1-c0)*ds/(abs(dy)<1e-4?1e-4:dy),smoothstep(.02,.10,abs(dy)/uFogH));               // exact through a thin sheet, plain product when the ray runs level inside it
     vec4 od=max(vec4(0.),(a0+a1)*.7*uFogD*uFogK*col), lit=smoothstep(-.022,.022,uSunTan-(l0+l1)*.25); float of=dot(od,vec4(1.)); vec3 fc=uFogShade+uFogSun*ph*(dot(od*vec4(1.,.62,.50,.42),lit)/max(of,1e-6));
-    vec3 oa=uHazeB*ds*exp(-abs(p.y+y0)*.5/800.)*mix(.32,1.08,smoothstep(500.,5200.,(s0+s)*.5)); float low=smoothstep(-.03,.03,uSunTan-dot(l0+l1,vec4(.0625))*1.); vec3 ac=air*(.72+.28*low); vec3 ot=oa+of, st=1.-exp(-ot); I+=T*st*(oa*ac+of*fc)/max(ot,vec3(1e-7)); T*=1.-st;
+    vec3 oa=uHazeB*ds*exp(-abs(p.y+y0)*.5/700.)*mix(.36,.98,smoothstep(500.,5200.,(s0+s)*.5)); float low=smoothstep(-.03,.03,uSunTan-dot(l0+l1,vec4(.0625))*1.); vec3 ac=air*(.72+.28*low); vec3 ot=oa+of, st=1.-exp(-ot); I+=T*st*(oa*ac+of*fc)/max(ot,vec3(1e-7)); T*=1.-st;
     if(s1>=L) break; s0=s; s1*=${ratio.toFixed(3)}; a0=a1; l0=l1; y0=p.y; c0=c1; }
 }`;
 export const CLOUDS = /* glsl */`
@@ -37,7 +37,7 @@ vec3 skyFull(vec3 d,float disc){
   vec3 c=skyBase(d,1.); float el=asin(clamp(d.y,0.,1.)); vec2 uv=vec2(atan(d.x,d.z)/6.2831853+.5,pow(max(el/1.5707963,1e-5),.55));
   vec2 dx=dFdx(uv),dy=dFdy(uv); if(abs(dx.x)>.5) dx.x-=sign(dx.x); if(abs(dy.x)>.5) dy.x-=sign(dy.x); vec4 k=textureGrad(tClouds,uv,dx,dy); float az=dot(normalize(d.xz+1e-6),uSunH)*.5+.5;
   vec3 lit=mix(uSky[7]*vec3(1.02,.86,.96),uSky[7],az), kc=lit*k.r*k.r*3.*(.55+.55*az)+uSky[8]*k.g*1.1; float a=k.a*smoothstep(.0,.012,d.y); c=mix(c,kc,a*.94);
-  float g=dot(d,uSun); float q=max(0.,2.-2.*g); c+=uSky[6]*disc*(34.*exp(-q/6.5e-5)+2.4*exp(-q/7.e-4)+.5*exp(-q/6.e-3))*(1.-a*.9); return c; }`;
+  float g=dot(d,uSun); float q=max(0.,2.-2.*g); c+=uSky[6]*disc*(26.*exp(-q/1.1e-4)+2.4*exp(-q/8.e-4)+.5*exp(-q/6.e-3))*(1.-a*.9); return c; }`;
 /** sunlight that clears the skyline: the horizon map stores the tangent of the ridge seen toward the sun */
 export const RIDGE = /* glsl */`
 uniform sampler2D tFarM,tNearM; 

@@ -57,6 +57,7 @@ export function patch(mat, o = {}) {
 { vec3 nW=inverseTransformDirection(geometryNormal,viewMatrix), nA=normalize(nW*1.2+gBent*${o.baked ? '.9' : '.0'}+1e-4); vec3 am=skyLight(nA)*gAO*gCav;
 ${o.baked ? 'am+=uSunColF*vBk.x*3.14159*vec3(1.,.86,.68)*gSunV; am+=uLampCol*(vBk.y*uLampK*3.14159)*gCav;' : ''}
 ${o.ambient || ''}
+am+=uMoon*max(0.,dot(nA,vec3(-.42,.50,.757)))*(.15+.85*gAO);          // a low moon behind the viewer on the pier: pale stone answers it, dark woods hardly do
 iblIrradiance+=am; }
 #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
  radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness);
@@ -71,7 +72,7 @@ ${o.light || ''}`);
     f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + WET);
     if (o.end) f = f.replace('#include <opaque_fragment>', o.end + '\n#include <opaque_fragment>');
     f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + (o.fragAir ? '{ vec3 T,I; aerial(cameraPosition,vWP,T,I); gl_FragColor.rgb=gl_FragColor.rgb*T+I; }' : `gl_FragColor.rgb=gl_FragColor.rgb*vT+vI${o.premul ? '*gl_FragColor.a' : ''};`) + ` gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(${(o.max || 60).toFixed(1)}));`+' if(!(gl_FragColor.r+gl_FragColor.g+gl_FragColor.b<200.)) gl_FragColor.rgb=vec3(.05);');
-    f = f.replace('#include <common>\n', '#include <common>\nuniform vec3 uSunColF;\n'); s.uniforms.uSunColF = ENV.uSunCol; s.fragmentShader = f; mat.userData.shader = s;
+    f = f.replace('#include <common>\n', '#include <common>\nuniform vec3 uSunColF,uMoon;\n'); s.uniforms.uSunColF = ENV.uSunCol; s.fragmentShader = f; mat.userData.shader = s;
   };
   mat.customProgramCacheKey = () => o.key || mat.name; return mat;
 }
