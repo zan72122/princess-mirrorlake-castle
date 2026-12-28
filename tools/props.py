@@ -32,12 +32,12 @@ def leafblade(b,mat,p,d,L,w,droop,tint,n=4):
 def conifer(h,seed,tiers=None,rad=.23,near=2):
     """spruce: trunk, drooping whorled boughs, each bough a fan of folded sprays - all solid leaf geometry. near 2|1|0 = detail"""
     b=Builder(); r=np.random.default_rng(seed); lean=r.uniform(-.02,.02,2); ax=lambda y: np.array([lean[0]*y+.02*h*math.sin(y/h*3+seed),y,lean[1]*y])
-    P,F,U=sweep([ax(y) for y in np.linspace(-.3,h*.97,6 if near else 3)],ring(h*.018,[4,6,8][near]),scale=np.linspace(1.25,.08,6 if near else 3)[:,None]); b.add('bark',P,F,U,crease=80)
+    P,F,U=sweep([ax(y) for y in np.linspace(-.3,h*.97,6 if near else 3)],ring(h*.018,[4,6,8][near]),scale=np.linspace(1.25,.03,6 if near else 3)[:,None]); b.add('bark',P,F,U,crease=80)
     T=tiers or [9,15,24][near]; y=h*.10
     for j in range(T):
-        t=(j+.3)/T; y=h*(.09+.88*t**.92); R=h*rad*(1-t)**.80*(1+.12*math.sin(j*2.1+seed))*(.72+.5*min(1,t*7)); n=int(([5,7,10][near])*(1-t*.55))+1; a0=r.random()*TAU; kd=np.interp(t,[0,.5,1],[-.42,-.18,.55])
+        t=(j+.3)/T; y=h*(.09+.88*t**.92); R=h*rad*(.085+.915*(1-t)**.80)*(1+.12*math.sin(j*2.1+seed))*(.72+.5*min(1,t*7)); n=int(([5,7,10][near])*(1-t*.55))+1; a0=r.random()*TAU; kd=np.interp(t,[0,.5,1],[-.42,-.18,.55])
         for i in range(n):
-            a=a0+TAU*(i+r.uniform(-.25,.25))/n; L=R*r.uniform(.78,1.14); o=np.array([math.sin(a),0,math.cos(a)]); s=np.array([o[2],0,-o[0]]); p=ax(y+r.uniform(-.3,.3)*h/T); m=[2,3,4][near]; q=np.linspace(0,1,m+1); C=np.array([p+o*L*e+np.array([0,(kd*e+.34*e*e*(1-t))*L*.8,0]) for e in q]); wd=L*np.interp(q,[0,.3,.7,1],[.10,.27,.21,.015])
+            a=a0+TAU*(i+r.uniform(-.25,.25))/n; L=R*r.uniform(.78,1.14); o=np.array([math.sin(a),0,math.cos(a)]); s=np.array([o[2],0,-o[0]]); p=ax(y+r.uniform(-.3,.3)*h/T); m=[2,3,4][near]; q=np.linspace(0,1,m+1); C=np.array([p+o*L*e+np.array([0,(kd*e+.34*e*e*(1-t))*L*.8,0]) for e in q]); wd=L*np.interp(q,[0,.3,.7,1],[.14,.36,.27,.02])
             dark=.62+.38*q; tn=np.array(jit((.80,.95,.86),.13)); 
             if near==0:
                 P=np.vstack([C-s*wd[:,None]-[0,L*.10,0],C,C+s*wd[:,None]-[0,L*.10,0]]); b.add('needle',P,grid_faces(3,m+1)[:,::-1],tint=np.clip(tn*np.tile(dark,3)[:,None],0,1),crease=180); continue

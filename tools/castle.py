@@ -203,7 +203,7 @@ def bridge(b,lt,x1=183.,n=8):
     L=x1-x0
     for sg in (1,-1):
         w=W(sg); H=[]
-        for i in range(n):
+        for i in (range(n-1) if sg>0 else range(1,n)):                                                         # the bay on the bank is solid wall
             u=p*(i+.5); o=np.array([(u-R,-2.5),(u+R,-2.5)]+[(u+R*math.cos(a),.35+R*math.sin(a)) for a in np.linspace(0,math.pi,25)]); H.append(o); loop_sweep(b,'trim',w,o[1:],[(.62,-.02),(.62,.10),(.10,.10),(0,.04),(0,0)],closed=True,crease=30)
             if sg>0:                                                                                          # barrel soffit from face to face
                 q=np.r_[[o[1]],o[2:],[o[0]]]; k=len(q); zz=np.linspace(0,1,6); P=np.array([[ (x0+a[0],a[1],zc+dz*ss_(a[0]/L)+hw-2*hw*t) for a in q] for t in zz]).reshape(-1,3); b.add('ashlar',P,grid_faces(6,k),np.array([[ (c*.6,t*2*hw) for c in range(k)] for t in zz]).reshape(-1,2),crease=40)
@@ -216,6 +216,15 @@ def bridge(b,lt,x1=183.,n=8):
         P=np.array([[ (x,g(x)+h,f(x)+sg*(hw+d)) for x in X] for d,h in ((.12,.10),(.12,1.0),(.20,1.02),(.20,1.18),(-.36,1.18),(-.36,1.02),(-.28,1.),(-.28,-.02))]).reshape(-1,3); b.add('ashlar',P,grid_faces(8,46),crease=25,tess=1.4)
         for i in range(0,n+1,2): x=np.clip(x0+p*i,x0+1.2,x1-1.); lamppost(b,(x,g(x)+1.18,f(x)+sg*(hw-.08)),1.9,G(5,.1+.5*(1-i/n)),lt,1.15)
     xs=np.linspace(x0-.6,x1+6,64); zs=np.linspace(-1,1,7); P=np.array([[ (x,g(x)+.05*(1-t*t),f(x)+t*(hw-.2)) for x in xs] for t in zs]).reshape(-1,3); b.add('paving',P,grid_faces(7,64) if np.cross(P[1]-P[0],P[64]-P[0])[1]>0 else grid_faces(7,64)[:,::-1],np.c_[P[:,0],P[:,2]])
+    # abutment: the parapets run on over the bank, flare a little and end in capped piers whose feet are well below the turf
+    E=20.; hd=np.array([1.,0,-.213]); hd/=np.linalg.norm(hd); sd=np.array([-hd[2],0,hd[0]])
+    for sg in (1,-1):
+        def V(U,Y,D,sg=sg):
+            U,Y,D=np.broadcast_arrays(np.asarray(U,float),Y,D); u=U if sg>0 else E-U; k=np.clip(u/E,0,1); c=np.array([x1,0,zc+dz])+u[...,None]*(hd*np.clip(u/3.,0,1)[...,None]+np.array([1.,0,0])*(1-np.clip(u/3.,0,1))[...,None]); return c+sd*(sg*(hw+D+1.5*k*k))[...,None]*np.clip(u/3.,0,1)[...,None]+np.array([0,0,1.])*(sg*(hw+D+1.5*k*k))[...,None]*(1-np.clip(u/3.,0,1))[...,None]+np.stack([np.zeros_like(Y),Y,np.zeros_like(Y)],-1)
+        V.R=1e9; wall(b,'ashlar',V,0,E,-1.5,yd,[],du=1.2,dy=1.2); us=np.linspace(0,E,18)
+        for mat,prof in (('trim',[(-.02,-.30),(.22,-.22),(.28,-.02),(.28,.12),(-.45,.12)]),('ashlar',[(.12,.10),(.12,1.0),(.20,1.02),(.20,1.18),(-.36,1.18),(-.36,1.02),(-.28,1.),(-.28,-.02)])):
+            P=np.vstack([V(us,np.full(18,yd+h),np.full(18,d)) for d,h in prof]); b.add(mat,P,grid_faces(len(prof),18),crease=27,tess=1.4)
+        u=E-.2 if sg>0 else .2; wbox(b,'ashlar',V,u,yd-1.4,-.05,1.5,6.2,1.5,.05,tess=1.2); wbox(b,'trim',V,u,yd+1.78,-.05,1.8,.22,1.8,.06); P,F,U=lathe([(.62,0),(.50,.10),(.20,.18),(.20,.26),(.44,.48),(.46,.70),(.34,.92),(.0,1.04)],14); b.add('trim',P+V(np.array([u]),yd+1.88,-.05)[0],F,U,crease=50)
 def ss_(t): t=np.clip(t,0,1); return t*t*(3-2*t)
 def curtain_wall(b,lt):
     """rear ward: wall walk with merlons between two drum towers"""
