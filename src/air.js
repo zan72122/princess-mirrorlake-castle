@@ -27,7 +27,7 @@ void aerial(vec3 ro,vec3 wp,out vec3 T,out vec3 I){
   for(int i=0;i<${nk};i++){ float s=min(s1,L), ds=s-s0; vec3 p=ro+d*s; vec4 a1=textureLod(tFogA,airUV(p.xz),0.), l1=textureLod(tFogL,airUV(p.xz),0.); float dy=p.y-y0; vec4 c1=colI(p.y), r=(abs(vec4(p.y+y0)*.5)-FY)/uFogH, e=1./cosh(clamp(r,-9.,9.)); 
     vec4 col=mix(e*e*ds,uFogH*(c1-c0)*ds/(abs(dy)<1e-4?1e-4:dy),smoothstep(.02,.10,abs(dy)/uFogH));               // exact through a thin sheet, plain product when the ray runs level inside it
     vec4 od=max(vec4(0.),(a0+a1)*.7*uFogD*uFogK*col), lit=smoothstep(-.022,.022,uSunTan-(l0+l1)*.25); float of=dot(od,vec4(1.)); vec3 fc=uFogShade+uFogSun*ph*(dot(od*vec4(1.,.62,.50,.42),lit)/max(of,1e-6));
-    vec3 oa=uHazeB*ds*exp(-abs(p.y+y0)*.5/1500.); float low=smoothstep(-.03,.03,uSunTan-dot(l0+l1,vec4(.0625))*1.); vec3 ac=air*(.72+.28*low); vec3 ot=oa+of, st=1.-exp(-ot); I+=T*st*(oa*ac+of*fc)/max(ot,vec3(1e-7)); T*=1.-st;
+    vec3 oa=uHazeB*ds*exp(-abs(p.y+y0)*.5/1500.)*mix(.32,1.45,smoothstep(500.,5200.,(s0+s)*.5)); float low=smoothstep(-.03,.03,uSunTan-dot(l0+l1,vec4(.0625))*1.); vec3 ac=air*(.72+.28*low); vec3 ot=oa+of, st=1.-exp(-ot); I+=T*st*(oa*ac+of*fc)/max(ot,vec3(1e-7)); T*=1.-st;
     if(s1>=L) break; s0=s; s1*=${ratio.toFixed(3)}; a0=a1; l0=l1; y0=p.y; c0=c1; }
 }`;
 export const CLOUDS = /* glsl */`

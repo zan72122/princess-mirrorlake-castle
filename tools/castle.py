@@ -85,14 +85,14 @@ def vault(b,lt):
     P,F,_=box(((PX0+PX1)/2,T0-.12,(z0+PZ1)/2+.25),(w-1.2,.24,PZ1-z0+.7),0); f=np.abs(P[:,1]-T0)<1e-6; xs=np.linspace(PX0+.6,PX1-.6,57); zs=np.linspace(z0,PZ1+.35,14); X,Z=np.meshgrid(xs,zs); b.add('marble',np.c_[X.ravel(),np.full(X.size,T0),Z.ravel()],grid_faces(14,57)[:,::-1],np.c_[(X.ravel()-PX0)/bay,(Z.ravel()-z0)/bay])
     for i in range(7):
         cx=PX0+bay*(i+.5); u=np.sin(np.linspace(-1,1,n)*math.pi/2); v=np.sin(np.linspace(-1,1,m)*math.pi/2); U,V_=np.meshgrid(u,v); y=ys+H*np.sqrt(np.clip(1-np.minimum(np.abs(U),np.abs(V_))**2,0,1)); P=np.stack([cx+U*bay/2,y,(z0+z1)/2+V_*(z1-z0)/2],-1).reshape(-1,3); q=grid_faces(m,n); sg=(U.ravel()[q].mean(1)*V_.ravel()[q].mean(1))>0; F=np.vstack([q[sg][:,[0,1,2]],q[sg][:,[0,2,3]],q[~sg][:,[0,1,3]],q[~sg][:,[1,2,3]]]); b.add('plaster',P,F,np.c_[P[:,0],P[:,2]],crease=30)
-        for s in (-1,1): t=np.linspace(-1,1,21); path=np.c_[cx+t*bay/2,ys-.04+H*np.sqrt(np.clip(1-t**2,0,1)),(z0+z1)/2+s*t*(z1-z0)/2]; P,F,U=sweep(path,rect(.17,.15,.04),up=(0,1,0)); b.add('trim',P,F,U,crease=40)
+        for s in (-1,1): t=np.sin(np.linspace(-1,1,27)*math.pi/2); path=np.c_[cx+t*bay/2,ys-.04+H*np.sqrt(np.clip(1-t**2,0,1)),(z0+z1)/2+s*t*(z1-z0)/2]; P,F,U=sweep(path,rect(.17,.15,.04),up=(0,1,0)); b.add('trim',P,F,U,crease=40)
         P,F,U=lathe([(0,-.18),(.16,-.15),(.26,-.05),(.28,.05),(.20,.10)],12,cum=True); b.add('gold',P+[cx,ys+H,(z0+z1)/2],F,U,crease=40)
         c=np.array([cx,ys+H-1.75,(z0+z1)/2]); bar(b,'iron',c+[0,.86,0],[cx,ys+H-.1,(z0+z1)/2],.014,5); lantern(b,c,.95,G(0,(i+.5)/7*.9),lights=lt)
     for i in range(8):
         x=PX0+bay*i; 
         for z in (z0,z1):
             x_=np.clip(x,PX0+.75,PX1-.75); P,F,U=lathe([(0,-.62),(.05,-.60),(.09,-.50),(.08,-.42),(.16,-.30),(.26,-.10),(.30,-.04),(.30,.05),(0,.05)],12,0,TAU); b.add('trim',P+[x_,ys,z+(.12 if z==z0 else -.12)],F,U,crease=40)
-        if 0<i<7: t=np.linspace(-1,1,17); path=np.c_[np.full(17,x),ys-.05+H*.98*np.sqrt(np.clip(1-t**2,0,1)),(z0+z1)/2+t*(z1-z0)/2]; P,F,U=sweep(path,rect(.40,.22,.05),up=(1,0,0)); b.add('trim',P,F,U,crease=40)
+        if 0<i<7: t=np.sin(np.linspace(-1,1,27)*math.pi/2); path=np.c_[np.full(27,x),ys-.05+H*.98*np.sqrt(np.clip(1-t**2,0,1)),(z0+z1)/2+t*(z1-z0)/2]; P,F,U=sweep(path,rect(.40,.22,.05),up=(1,0,0)); b.add('trim',P,F,U,crease=40)
     Wi=flat_map((PX1,0,PZ1-.95),(-1,0,0)); wall(b,'ashlar',Wi,0,w,T0,ys+H+.3,[arch_outline(3.35,5.7,'round',12,w-bay*(i+.5),T0) for i in range(7)],du=1.,dy=1.)
     W=flat_map((PX0,0,z0),(1,0,0)); H_=[]
     for i in range(7):
