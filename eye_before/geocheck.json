@@ -1,0 +1,16 @@
+{
+ "window_blocked": 42,
+ "window_crowded": 4,
+ "windows": 261,
+ "chapel_eave_gap": 282,
+ "chapel_eave_rays": 23400,
+ "deck_rock": 10,
+ "deck_spots": 660,
+ "tree_in_wall": 2,
+ "trees_on_crag": 26,
+ "ward_gap": 108,
+ "gable_poke": 4,
+ "keystone_clash": 2,
+ "boat_water": 60.4,
+ "road_trees": 9
+}

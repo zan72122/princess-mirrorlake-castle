@@ -8,7 +8,109 @@
    "specks_bright": 0.0,
    "specks_dark": 0.0,
    "mean": 40.82,
+   "range": 51.0,
+   "dark_share": 0.78,
    "lap_rel": 38.81
+  },
+  "sun_mirror": {
+   "L": 88.71,
+   "a": 3.46,
+   "b": 16.98,
+   "std": 14.86,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 223.35,
+   "range": 44.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.07
+  },
+  "chapel_glass": {
+   "L": 53.03,
+   "a": 7.53,
+   "b": 9.59,
+   "std": 70.4,
+   "specks_bright": 170.37,
+   "specks_dark": 37.04,
+   "mean": 130.88,
+   "range": 193.0,
+   "dark_share": 0.0,
+   "lap_rel": 189.16
+  },
+  "sun_disc": {
+   "L": 97.03,
+   "a": 0.16,
+   "b": 9.34,
+   "std": 6.02,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 246.64,
+   "range": 16.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.08
+  }
+ },
+ "hero": {
+  "mountain_peak": {
+   "L": 71.99,
+   "a": 6.32,
+   "b": 0.16,
+   "std": 7.9,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 177.92,
+   "range": 31.0,
+   "dark_share": 0.0,
+   "lap_rel": 1.13
+  },
+  "mountain_peak2": {
+   "L": 71.27,
+   "a": 7.95,
+   "b": 0.3,
+   "std": 9.55,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 176.31,
+   "range": 38.0,
+   "dark_share": 0.0,
+   "lap_rel": 1.66
+  }
+ },
+ "high": {
+  "land_seam": {
+   "L": 30.92,
+   "a": 7.59,
+   "b": 4.63,
+   "std": 20.34,
+   "specks_bright": 8.16,
+   "specks_dark": 0.0,
+   "mean": 74.15,
+   "range": 76.0,
+   "dark_share": 0.0,
+   "lap_rel": 16.1
+  },
+  "fog_edge": {
+   "L": 59.51,
+   "a": 4.59,
+   "b": -6.17,
+   "std": 42.65,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 145.33,
+   "range": 109.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.92
+  },
+  "shore_bands": {
+   "L": 56.38,
+   "a": 6.43,
+   "b": -0.04,
+   "std": 28.87,
+   "specks_bright": 1.15,
+   "specks_dark": 0.66,
+   "mean": 137.22,
+   "range": 89.0,
+   "dark_share": 0.07,
+   "lap_rel": 1.2
   }
  },
  "quarter": {
@@ -20,6 +122,8 @@
    "specks_bright": 14.43,
    "specks_dark": 0.0,
    "mean": 73.87,
+   "range": 83.0,
+   "dark_share": 0.0,
    "lap_rel": 54.06
   }
  },
@@ -32,7 +136,21 @@
    "specks_bright": 0.64,
    "specks_dark": 0.0,
    "mean": 50.2,
+   "range": 33.0,
+   "dark_share": 0.0,
    "lap_rel": 16.84
+  },
+  "ao_blotch": {
+   "L": 26.36,
+   "a": 7.07,
+   "b": 3.89,
+   "std": 49.89,
+   "specks_bright": 56.6,
+   "specks_dark": 22.84,
+   "mean": 65.37,
+   "range": 205.0,
+   "dark_share": 3.44,
+   "lap_rel": 221.28
   }
  }
 }

@@ -1,0 +1,72 @@
+{
+ "c_dawn0": {
+  "castle": {
+   "L": 24.19,
+   "a": 11.28,
+   "b": -21.73,
+   "std": 20.32,
+   "specks_bright": 0.55,
+   "specks_dark": 1.11,
+   "mean": 58.85,
+   "range": 69.0,
+   "dark_share": 3.89,
+   "lap_rel": 17.71
+  }
+ },
+ "c_hem_fast": {
+  "front": {
+   "L": 39.19,
+   "a": 18.51,
+   "b": 5.6,
+   "std": 28.96,
+   "specks_bright": 38.07,
+   "specks_dark": 81.82,
+   "mean": 94.49,
+   "range": 112.0,
+   "dark_share": 2.29,
+   "lap_rel": 61.97
+  }
+ },
+ "c_hem_glide": {
+  "hem": {
+   "L": 48.25,
+   "a": 15.52,
+   "b": 21.82,
+   "std": 52.46,
+   "specks_bright": 17.29,
+   "specks_dark": 73.92,
+   "mean": 117.16,
+   "range": 195.0,
+   "dark_share": 6.24,
+   "lap_rel": 30.84
+  }
+ },
+ "c_pier_edge": {
+  "posts": {
+   "L": 37.03,
+   "a": 8.95,
+   "b": 6.31,
+   "std": 30.43,
+   "specks_bright": 3.62,
+   "specks_dark": 7.21,
+   "mean": 88.37,
+   "range": 110.0,
+   "dark_share": 0.6,
+   "lap_rel": 23.03
+  }
+ },
+ "c_slope": {
+  "ground": {
+   "L": 30.56,
+   "a": 5.96,
+   "b": 12.16,
+   "std": 25.0,
+   "specks_bright": 2.92,
+   "specks_dark": 2.22,
+   "mean": 72.67,
+   "range": 86.0,
+   "dark_share": 0.16,
+   "lap_rel": 16.9
+  }
+ }
+}
