@@ -1,0 +1,235 @@
+{
+  "version": 3,
+  "image": "./shots_before/low.png",
+  "original_size": [
+    1920,
+    1080
+  ],
+  "measured_at_width": 1440,
+  "laplacian_var_by_scale": {
+    "1440": 459.6,
+    "720": 812.4,
+    "360": 1201.5
+  },
+  "micro_detail_ratio_1440_over_360": 0.383,
+  "laplacian_var_global": 459.6,
+  "brightness": {
+    "p1": 41,
+    "p50": 115,
+    "p99": 212,
+    "std": 43.6,
+    "highlight_ratio_ge250": 0.0,
+    "shadow_ratio_le10": 0.0,
+    "blown_white_ratio": 0.00193,
+    "dark_ratio_le12": 0.0
+  },
+  "banding": {
+    "streak_energy": 1.452,
+    "dominant_period_px": 50.6,
+    "periodic_share": 0.1066
+  },
+  "lab_ab_mean": {
+    "a_mean_signed": 5.3,
+    "b_mean_signed": 0.7
+  },
+  "light_left_right": {
+    "left_mean": 130.7,
+    "right_mean": 108.7,
+    "lr_gradient_index": -0.183
+  },
+  "symmetry_error_mean_abs": 44.14,
+  "grid_3x3": [
+    [
+      {
+        "lap_var": 9.2,
+        "edge_density": 0.0009,
+        "mean_brightness": 143.1,
+        "p99_brightness": 184,
+        "highlight_ratio_ge250": 0.0,
+        "shadow_ratio_le10": 0.0
+      },
+      {
+        "lap_var": 590.9,
+        "edge_density": 0.071,
+        "mean_brightness": 109.3,
+        "p99_brightness": 204,
+        "highlight_ratio_ge250": 0.0,
+        "shadow_ratio_le10": 0.0
+      },
+      {
+        "lap_var": 56.4,
+        "edge_density": 0.0109,
+        "mean_brightness": 107.6,
+        "p99_brightness": 140,
+        "highlight_ratio_ge250": 0.0,
+        "shadow_ratio_le10": 0.0
+      }
+    ],
+    [
+      {
+        "lap_var": 431.2,
+        "edge_density": 0.063,
+        "mean_brightness": 149.8,
+        "p99_brightness": 202,
+        "highlight_ratio_ge250": 0.0,
+        "shadow_ratio_le10": 0.0
+      },
+      {
+        "lap_var": 1249.0,
+        "edge_density": 0.2221,
+        "mean_brightness": 141.5,
+        "p99_brightness": 231,
+        "highlight_ratio_ge250": 0.0,
+        "shadow_ratio_le10": 0.0
+      },
+      {
+        "lap_var": 455.2,
+        "edge_density": 0.1015,
+        "mean_brightness": 121.3,
+        "p99_brightness": 241,
+        "highlight_ratio_ge250": 0.0001,
+        "shadow_ratio_le10": 0.0
+      }
+    ],
+    [
+      {
+        "lap_var": 282.2,
+        "edge_density": 0.0753,
+        "mean_brightness": 121.7,
+        "p99_brightness": 204,
+        "highlight_ratio_ge250": 0.0,
+        "shadow_ratio_le10": 0.0
+      },
+      {
+        "lap_var": 815.9,
+        "edge_density": 0.1524,
+        "mean_brightness": 103.4,
+        "p99_brightness": 209,
+        "highlight_ratio_ge250": 0.0001,
+        "shadow_ratio_le10": 0.0
+      },
+      {
+        "lap_var": 270.9,
+        "edge_density": 0.0541,
+        "mean_brightness": 79.8,
+        "p99_brightness": 206,
+        "highlight_ratio_ge250": 0.0,
+        "shadow_ratio_le10": 0.0
+      }
+    ]
+  ],
+  "depth": {
+    "mean": 63.9,
+    "std": 48.7,
+    "flat_ratio_relative": 0.1324,
+    "grad_threshold_used": 0.28,
+    "reliable": false,
+    "note": "pseudo-depth: structural proxy only, do not use for geometry claims"
+  },
+  "hough": {
+    "line_count": 135,
+    "lines_per_1000_edge_px": 1.39,
+    "weak_evidence": true
+  },
+  "top_contours": [
+    {
+      "area_ratio": 0.2452,
+      "perimeter": 7697,
+      "solidity": 0.702
+    },
+    {
+      "area_ratio": 0.1183,
+      "perimeter": 6891,
+      "solidity": 0.652
+    },
+    {
+      "area_ratio": 0.0338,
+      "perimeter": 1833,
+      "solidity": 0.762
+    },
+    {
+      "area_ratio": 0.0051,
+      "perimeter": 1165,
+      "solidity": 0.543
+    },
+    {
+      "area_ratio": 0.0044,
+      "perimeter": 632,
+      "solidity": 0.597
+    }
+  ],
+  "usage_notes": [
+    "Role: verify fixes and identify causes. Not a defect finder, not a quality score.",
+    "laplacian_var is NOT higher-is-better: it falls when banding/speckle/blowout defects are removed.",
+    "micro_detail_ratio must be read together with the absolute multi-scale values.",
+    "Global highlight ratios can miss a small fully-blown object; check grid cells and named regions.",
+    "symmetry_error and lr_gradient_index are reference-only (moved in production, decided nothing)."
+  ],
+  "regions": {
+    "stair": {
+      "lap_var": 1278.5,
+      "edge_density": 0.257,
+      "mean_brightness": 132.3,
+      "p99_brightness": 197,
+      "highlight_ratio_ge250": 0.0,
+      "shadow_ratio_le10": 0.0,
+      "banding": {
+        "streak_energy": null,
+        "dominant_period_px": null,
+        "periodic_share": null
+      }
+    },
+    "facade": {
+      "lap_var": 1180.8,
+      "edge_density": 0.1991,
+      "mean_brightness": 144.6,
+      "p99_brightness": 229,
+      "highlight_ratio_ge250": 0.0002,
+      "shadow_ratio_le10": 0.0,
+      "banding": {
+        "streak_energy": 10.157,
+        "dominant_period_px": 17.4,
+        "periodic_share": 0.1837
+      }
+    },
+    "facade_mirror": {
+      "lap_var": 228.0,
+      "edge_density": 0.1122,
+      "mean_brightness": 96.1,
+      "p99_brightness": 175,
+      "highlight_ratio_ge250": 0.0,
+      "shadow_ratio_le10": 0.0,
+      "banding": {
+        "streak_energy": 6.48,
+        "dominant_period_px": 52.5,
+        "periodic_share": 0.1509
+      }
+    },
+    "sky": {
+      "lap_var": 13.8,
+      "edge_density": 0.0014,
+      "mean_brightness": 100.2,
+      "p99_brightness": 109,
+      "highlight_ratio_ge250": 0.0,
+      "shadow_ratio_le10": 0.0,
+      "banding": {
+        "streak_energy": 0.142,
+        "dominant_period_px": 48.3,
+        "periodic_share": 0.1425
+      }
+    },
+    "cloud": {
+      "lap_var": 7.0,
+      "edge_density": 0.0005,
+      "mean_brightness": 150.6,
+      "p99_brightness": 183,
+      "highlight_ratio_ge250": 0.0,
+      "shadow_ratio_le10": 0.0,
+      "banding": {
+        "streak_energy": 0.957,
+        "dominant_period_px": 58.2,
+        "periodic_share": 0.2863
+      }
+    }
+  }
+}

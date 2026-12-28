@@ -1,0 +1,59 @@
+{
+ "width": 1440,
+ "horizon_row": 437,
+ "limits_m": {
+  "near": [
+   0,
+   2200
+  ],
+  "mid": [
+   2200,
+   5200
+  ],
+  "far": [
+   5200,
+   null
+  ]
+ },
+ "near": {
+  "area": 0.0689,
+  "median_m": 1061,
+  "contrast_std": 19.57,
+  "local_std": 9.73,
+  "lap": 274.4,
+  "L": 29.61,
+  "a": 3.26,
+  "b": -2.85
+ },
+ "mid": {
+  "area": 0.0109,
+  "median_m": 3378,
+  "contrast_std": 36.89,
+  "local_std": 7.61,
+  "lap": 102.6,
+  "L": 51.19,
+  "a": 4.08,
+  "b": -9.59
+ },
+ "far": {
+  "area": 0.0929,
+  "median_m": 8443,
+  "contrast_std": 13.68,
+  "local_std": 5.02,
+  "lap": 59.4,
+  "L": 71.88,
+  "a": 6.28,
+  "b": 1.04
+ },
+ "prediction": {
+  "lower_contrast_with_distance": {
+   "std": false,
+   "local_std": true,
+   "lap": true
+  },
+  "bluer_with_distance": {
+   "b": false
+  },
+  "lighter_with_distance": true
+ }
+}
