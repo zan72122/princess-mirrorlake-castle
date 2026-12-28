@@ -38,6 +38,7 @@ export async function loadWorld(renderer, base, q, progress = () => {}) {
   const sun = W.sun = mk(128, 88, 300, q.shadow, -.0004, .04), near = W.near = mk(34, 34, 90, q.shadow / 2, -.0004, .02); sun.target.position.set(4, 30, 0); sun.position.copy(SUN).multiplyScalar(120).add(sun.target.position); near.intensity = Math.PI;
   W.aim = p => { near.target.position.set(p.x, p.y + 3, p.z); near.position.copy(SUN).multiplyScalar(45).add(near.target.position); near.target.updateMatrixWorld(); };
   W.aim(new THREE.Vector3(45, 1, 590)); renderer.shadowMap.autoUpdate = false; W.dirty = { far: true, near: true };
-  W.shadows = () => { if (!W.dirty.far && !W.dirty.near) return; sun.shadow.needsUpdate = W.dirty.far; near.shadow.needsUpdate = W.dirty.near; renderer.shadowMap.needsUpdate = true; W.dirty.far = W.dirty.near = false; };
+  const walls = still.children.filter(m => m.castShadow && !m.userData.pier); W.shadows = () => { const only = !W.dirty.far; if (walls[0].castShadow === only) walls.forEach(m => { m.castShadow = !only; }); if (only && !W.dirty.near) return;                        // the castle is cast once into the still map; the small one is for her and the pier
+    sun.shadow.needsUpdate = W.dirty.far; near.shadow.needsUpdate = W.dirty.near; renderer.shadowMap.needsUpdate = true; W.dirty.far = W.dirty.near = false; };
   W.setDawn(1); return W;
 }

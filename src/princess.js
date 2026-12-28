@@ -23,11 +23,11 @@ export function makePrincessMaterials(tex, mats) {
   const S = THREE.MeshStandardMaterial, Y = THREE.MeshPhysicalMaterial, M = {}, t = (n, r) => { const f = s => { const x = tex[n + s].clone(); x.repeat.set(r[0], r[1]); x.needsUpdate = true; return x; }; return { map: f('_c'), normalMap: f('_n'), roughnessMap: f('_r') }; };
   // skin: blood-warmed terminator and thin translucency instead of a hard Lambert edge
   M.skin = mk('skin', S, { roughness: .47 }, { face: true,
-    color: 'diffuseColor.rgb*=.965+.07*fbm3(vOP*130.);', rough: 'roughnessFactor=mix(.52,.38,smoothstep(1.44,1.50,vOP.y))+.10*(n3(vOP*900.)-.5); { float red=(vTint.r-vTint.g)/max(vTint.r,.01); float lip=smoothstep(.52,.66,red)*step(vOP.y,1.446); roughnessFactor=mix(roughnessFactor,.27,lip); }',
+    color: 'diffuseColor.rgb*=vec3(.80,.735,.755)*(.965+.07*fbm3(vOP*130.));', rough: 'roughnessFactor=mix(.52,.38,smoothstep(1.44,1.50,vOP.y))+.10*(n3(vOP*900.)-.5); { float red=(vTint.r-vTint.g)/max(vTint.r,.01); float lip=smoothstep(.52,.66,red)*step(vOP.y,1.446); roughnessFactor=mix(roughnessFactor,.27,lip); }',
     light: `#if NUM_DIR_LIGHTS > 0
  { vec3 Ls=directionalLights[0].direction; float nl=dot(geometryNormal,Ls); float sh=sunShade()*gSunV; vec3 wr=max(vec3(0.),(vec3(nl)+vec3(.30,.17,.12))/(1.+vec3(.30,.17,.12))); wr*=wr; vec3 ex=max(vec3(0.),wr-max(0.,nl)*vec3(1.)); reflectedLight.directDiffuse+=directionalLights[0].color*ex*(sh*.8+.2)*material.diffuseColor*RECIPROCAL_PI*vec3(1.,.80,.70)*gAO; }
 #endif
- iblIrradiance*=vec3(1.52,1.28,1.14);` });
+ iblIrradiance*=vec3(1.24,1.10,1.06);` });
   // hair: two shifted strand highlights (dual lobe) along the lock direction carried by v
   M.hair = mk('hair', S, { roughness: .62, ...t('hair', [1, 1]), normalScale: new THREE.Vector2(.55, .55), side: THREE.DoubleSide }, { orm: true, color: 'diffuseColor.rgb*=vec3(.74,.72,.66);',
     fp: 'vec3 strandT(vec3 N){ vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition); vec2 u=dFdx(vUvP),v=dFdy(vUvP); float dt=u.x*v.y-v.x*u.y; vec3 T=(b*u.x-a*v.x)*sign(dt); T-=N*dot(N,T); return normalize(T+1e-6); } vec3 kk(vec3 T,vec3 N,vec3 V,vec3 Lg,vec3 col){ vec3 H=normalize(Lg+V); float fw=clamp(length(fwidth(N))*2.2,0.,1.); float s1=dot(normalize(T+N*.10),H), s2=dot(normalize(T-N*.14),H); float a=pow(sqrt(max(0.,1.-s1*s1)),mix(90.,14.,fw))*(1.-.75*fw), b=pow(sqrt(max(0.,1.-s2*s2)),mix(22.,8.,fw))*(1.-.45*fw); float w=smoothstep(-.25,.35,dot(N,Lg)); return (vec3(1.,.92,.80)*a*.07+col*b*.55)*w; }',
