@@ -336,29 +336,29 @@
       }
     },
     "mist_line_left": {
-      "lap_var": 25.7,
-      "edge_density": 0.0085,
-      "mean_brightness": 159.1,
-      "p99_brightness": 204,
+      "lap_var": 23.7,
+      "edge_density": 0.0077,
+      "mean_brightness": 158.5,
+      "p99_brightness": 203,
       "highlight_ratio_ge250": 0.0,
       "shadow_ratio_le10": 0.0,
       "banding": {
-        "streak_energy": null,
-        "dominant_period_px": null,
-        "periodic_share": null
+        "streak_energy": 6.392,
+        "dominant_period_px": 42.5,
+        "periodic_share": 0.1759
       }
     },
     "mist_line_right": {
-      "lap_var": 11.2,
-      "edge_density": 0.0162,
-      "mean_brightness": 151.4,
-      "p99_brightness": 165,
+      "lap_var": 9.6,
+      "edge_density": 0.0124,
+      "mean_brightness": 149.3,
+      "p99_brightness": 168,
       "highlight_ratio_ge250": 0.0,
       "shadow_ratio_le10": 0.0,
       "banding": {
-        "streak_energy": null,
-        "dominant_period_px": null,
-        "periodic_share": null
+        "streak_energy": 3.366,
+        "dominant_period_px": 42.5,
+        "periodic_share": 0.1028
       }
     },
     "forest_left_mirror": {
@@ -401,42 +401,42 @@
       }
     },
     "lakebed_line": {
-      "lap_var": 104.7,
-      "edge_density": 0.0209,
-      "mean_brightness": 98.7,
-      "p99_brightness": 140,
+      "lap_var": 31.6,
+      "edge_density": 0.005,
+      "mean_brightness": 92.6,
+      "p99_brightness": 115,
       "highlight_ratio_ge250": 0.0,
       "shadow_ratio_le10": 0.0,
       "banding": {
-        "streak_energy": null,
-        "dominant_period_px": null,
-        "periodic_share": null
+        "streak_energy": 0.817,
+        "dominant_period_px": 29.7,
+        "periodic_share": 0.1526
       }
     },
     "lakebed_line_right": {
-      "lap_var": 142.8,
-      "edge_density": 0.0271,
-      "mean_brightness": 104.4,
-      "p99_brightness": 135,
-      "highlight_ratio_ge250": 0.0,
+      "lap_var": 231.8,
+      "edge_density": 0.0398,
+      "mean_brightness": 104.6,
+      "p99_brightness": 156,
+      "highlight_ratio_ge250": 0.0004,
       "shadow_ratio_le10": 0.0,
       "banding": {
-        "streak_energy": null,
-        "dominant_period_px": null,
-        "periodic_share": null
+        "streak_energy": 2.454,
+        "dominant_period_px": 44.5,
+        "periodic_share": 0.6398
       }
     },
     "lakebed_arc": {
-      "lap_var": 4.0,
+      "lap_var": 3.9,
       "edge_density": 0.0,
-      "mean_brightness": 81.1,
-      "p99_brightness": 88,
+      "mean_brightness": 82.5,
+      "p99_brightness": 96,
       "highlight_ratio_ge250": 0.0,
       "shadow_ratio_le10": 0.0,
       "banding": {
-        "streak_energy": null,
-        "dominant_period_px": null,
-        "periodic_share": null
+        "streak_energy": 0.637,
+        "dominant_period_px": 44.5,
+        "periodic_share": 0.2062
       }
     },
     "open_water_left": {
