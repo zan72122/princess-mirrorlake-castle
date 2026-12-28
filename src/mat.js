@@ -38,7 +38,7 @@ ${o.vertEnd || ''}`;
 const FP = o => /* glsl */`
 centroid varying vec4 vTint; centroid varying vec3 vWP,vWN; centroid varying float vSunV; uniform float uTime,uLit,uLampK,uMirror,uDawn; uniform vec3 uLampCol;
 ${o.baked ? 'centroid varying vec4 vBN; centroid varying vec3 vBk;' : ''} ${NOISE} ${SKY} ${SHL}
-${o.fragAir ? AIR(...FOGQ.frag) : 'centroid varying vec3 vT,vI;'} ${o.ridgeFrag ? RIDGE : ''} ${LITAT}
+${o.fragAir ? AIR(...FOGQ.frag) : 'centroid varying vec3 vT,vI;'} ${o.ridgeFrag ? RIDGE : ''} ${LITAT} ${WATER}
 float gAO=1.,gCav=1.,gSunV=1.; vec3 gSunE=vec3(0.); vec3 gBent=vec3(0.,1.,0.);`;
 /** adds tint, baked light, ridge shadow, harmonics ambient and air to a Standard/Physical material */
 export function patch(mat, o = {}) {
@@ -67,12 +67,18 @@ iblIrradiance+=am; }
 #endif
 ${o.light || ''}`);
     f = f.replace('#include <aomap_fragment>', '');
+    // what stands in the lake is seen through the lake: the nearer part of the picture lets the eye down to it
+    f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + WET);
     if (o.end) f = f.replace('#include <opaque_fragment>', o.end + '\n#include <opaque_fragment>');
     f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + (o.fragAir ? '{ vec3 T,I; aerial(cameraPosition,vWP,T,I); gl_FragColor.rgb=gl_FragColor.rgb*T+I; }' : `gl_FragColor.rgb=gl_FragColor.rgb*vT+vI${o.premul ? '*gl_FragColor.a' : ''};`) + ` gl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(${(o.max || 60).toFixed(1)}));`+' if(!(gl_FragColor.r+gl_FragColor.g+gl_FragColor.b<200.)) gl_FragColor.rgb=vec3(.05);');
     f = f.replace('#include <common>\n', '#include <common>\nuniform vec3 uSunColF;\n'); s.uniforms.uSunColF = ENV.uSunCol; s.fragmentShader = f; mat.userData.shader = s;
   };
   mat.customProgramCacheKey = () => o.key || mat.name; return mat;
 }
+export const WATER = /* glsl */`
+vec3 lakeBody(float dep,vec3 am,vec3 sun){ vec3 deep=vec3(.011,.044,.070)*am*2.0+vec3(.014,.032,.034)*sun*.14, shal=vec3(.055,.105,.090)*am*1.3; return mix(shal,deep,1.-exp(-dep*.35)); }
+float lakeNear(float D){ return smoothstep(95.,45.,D); }`;
+const WET = /* glsl */`if(vWP.y<0.&&cameraPosition.y>0.&&uMirror<.5){ vec3 vv=cameraPosition-vWP; float D=length(vv), dp=-vWP.y, L=dp*(1.+.7/max(.25,vv.y/D)); vec3 a=exp(-L*vec3(.62,.42,.40)); gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(lakeBody(dp,skyLight(vec3(0.,1.,0.))/3.14159,uSunColF),gl_FragColor.rgb*vec3(.86,.96,.94),a),lakeNear(D)); }`;
 const GRIME = /* glsl */`
 { float big=fbm3(vWP*vec3(.35,.22,.35)), vast=fbm3(vWP*vec3(.10,.065,.10)+5.), str=n3(vec3(vWP.x*5.,vWP.y*.35,vWP.z*5.))*.6+n3(vec3(vWP.x*11.,vWP.y*.5,vWP.z*11.))*.4;
   float wall=1.-abs(vWN.y), occ=smoothstep(.70,.10,gAO), streak=smoothstep(.50,.84,str)*wall*smoothstep(.30,.62,big+occ*.40);
@@ -102,9 +108,9 @@ export function makeMaterials(tex) {
   M.wax = std('wax', null, 1, { roughness: .5, color: new THREE.Color(.85, .80, .68) }, { emissive: 'totalEmissiveRadiance+=vec3(1.,.42,.12)*litAt(vTint.w)*.9;' });
   M.lotus = std('lotus', null, 1, { roughness: .42, side: THREE.DoubleSide, color: new THREE.Color(.86, .62, .66) }, { bakedSun: true, ...LEAF(.5), emissive: '{ float r=vUvL.y; totalEmissiveRadiance+=mix(vec3(1.9,.62,.22),vec3(1.1,.26,.20),smoothstep(.1,.6,r))*(1.-.55*smoothstep(.2,.65,r))*litAt(vTint.w)*(.94+.06*sin(uTime*7.+vTint.w*40.)); }', vertPars: 'varying vec2 vUvL;', vert: 'vUvL=uv;', fragPars: 'varying vec2 vUvL;' });
   const glow = (name, e, o = {}) => patch(new THREE.MeshStandardMaterial({ name, color: 0x000000, roughness: 1, ...o.p }), { key: name, noRidge: true, emissive: `{ float on=litAt(vTint.w); ${e} }`, ...o });
-  M.flame = glow('flame', 'totalEmissiveRadiance+=vec3(1.,.55,.18)*on*26.*(.9+.1*sin(uTime*9.+vWP.x*3.));');
+  M.flame = glow('flame', 'if(on<.01) discard; totalEmissiveRadiance+=vec3(1.,.55,.18)*on*26.*(.9+.1*sin(uTime*9.+vWP.x*3.));');
   M.room = glow('room', 'float k=vTint.r; totalEmissiveRadiance+=mix(vec3(1.,.36,.09),vec3(1.,.50,.17),k)*(.030+on*k*k*mix(6.4,3.6,uDawn))*(.97+.03*sin(uTime*5.+vTint.w*90.));', { p: { side: THREE.DoubleSide } });
-  M.curtain = std('curtain', 'fabric', .06, { color: new THREE.Color(.42, .10, .12), side: THREE.DoubleSide }, { emissive: 'totalEmissiveRadiance+=vec3(.9,.18,.07)*litAt(vTint.w)*.55;' });
+  M.curtain = std('curtain', 'fabric', .06, { side: THREE.DoubleSide }, { emissive: 'totalEmissiveRadiance+=vTint.rgb*vec3(1.15,.86,.42)*litAt(vTint.w);' });
   const pane = (name, op, extra, p = {}) => patch(new THREE.MeshStandardMaterial({ name, color: 0x05070a, roughness: .06, metalness: 0, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...p }), { key: name, noRidge: false, premul: true, ...extra, end: `{ float f=pow(1.-abs(dot(normal,normalize(vViewPosition))),5.)*.9+.08; outgoingLight=reflectedLight.directSpecular*.35+reflectedLight.indirectSpecular*1.25+totalEmissiveRadiance; diffuseColor.a=clamp(f+${op},0.,1.); }` });
   M.wglass = pane('wglass', '.10', { normal: '{ vec2 c=floor(vWP.xy*2.3+vWP.zz*2.3); normal=normalize(normal+.030*vec3(h21(c)-.5,h21(c+7.)-.5,0.)); }' });
   M.lampglass = pane('lampglass', '.12', { emissive: 'totalEmissiveRadiance+=vec3(1.,.52,.17)*litAt(vTint.w)*2.6;' });

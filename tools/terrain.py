@@ -104,13 +104,28 @@ def scatter(F,N,seen,W):
     rng=np.random.default_rng(17); out=[]
     def pick(n,r0,r1,sp):
         a=rng.random(n)*math.tau; r=np.sqrt(rng.random(n)*(r1*r1-r0*r0)+r0*r0); x=np.cos(a)*r; z=np.sin(a)*r; o=np.full(n,1.); e=6.
-        h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); p=forest(h,ny,x,z); vis=samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3; ok=(rng.random(n)<p)&vis&(np.hypot(x,z)>150); x,z,h=x[ok],z[ok],h[ok]
+        h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); p=forest(h,ny,x,z); vis=samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3; k=np.clip(((x-183)*79-(z+30)*16)/6497.,0,1); road=np.hypot(x-183-79*k,z+30+16*k)>5.2; ok=(rng.random(n)<p)&vis&(np.hypot(x,z)>150)&road; x,z,h=x[ok],z[ok],h[ok]
         from scipy.spatial import cKDTree; t=cKDTree(np.c_[x,z]); kill=np.zeros(len(x),bool)
         for i,j in t.query_pairs(sp): 
             if not kill[i]: kill[j]=True
         return np.c_[x,h,z][~kill]
     A=pick(150000,150,1050,5.2); B=pick(90000,1050,1900,7.5); C=pick(120000,1900,4200,13.)
-    return A,B,C
+    # what grows and lies under and between the trees: bushes at the wood's edge and in drifts over the meadows, tufts and stones toward the shore
+    n=300000; a=rng.random(n)*math.tau; r=np.sqrt(rng.random(n)*(900.**2-150.**2)+150.**2); x=np.cos(a)*r; z=np.sin(a)*r; e=3.; h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); f=forest(h,ny,x,z)
+    p=.06+.75*ss(.02,.35,f)*(1-ss(.55,.95,f))+.62*ss(.08,.42,fbm(x/34,z/34,3,71))+.45*np.exp(-((h-2.6)/1.8)**2); k=np.clip(((x-183)*79-(z+30)*16)/6497.,0,1); ok=(rng.random(n)<p*ss(.50,.66,ny))&(h>1.1)&(h<520)&(samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3)&(np.hypot(x-183-79*k,z+30+16*k)>4.6)&~((np.abs(x-45)<5)&(z>640)&(z<700)); x,z,h=x[ok],z[ok],h[ok]
+    from scipy.spatial import cKDTree; kill=np.zeros(len(x),bool)
+    for i,j in cKDTree(np.c_[x,z]).query_pairs(2.3):
+        if not kill[i]: kill[j]=True
+    return A,B,C,np.c_[x,h,z][~kill]
+def shade(A,N,OUT):
+    """the long shadows of single trees over meadow and shore: skyline with the trees standing on the ground, minus the skyline without them"""
+    n=3072; N0=np.maximum(N,0).astype(np.float32); c=NSIZE/n; T_=np.zeros_like(N0); i=np.round((A[:,0]-NX0)/c-.5).astype(int); j=np.round((A[:,2]-NZ0)/c-.5).astype(int); ok=(i>4)&(j>4)&(i<n-5)&(j<n-5)
+    for dx in range(-3,4):
+        for dz in range(-3,4):
+            q=math.hypot(dx,dz)*c
+            if q<3.: np.maximum.at(T_,(j[ok]+dz,i[ok]+dx),np.float32(13.5*(1-q/3.3)))
+    a=horizon(N0,NEAR,AZ); b=horizon(N0+T_,NEAR,AZ); s=SUN[1]/math.hypot(SUN[0],SUN[2]); k=ss(s-.012,s+.012,b)*(1-ss(s-.012,s+.012,a)); from PIL import Image
+    im=cv2.resize(cv2.GaussianBlur(k.astype(np.float32),(0,0),.7),(2048,2048),interpolation=cv2.INTER_AREA); Image.fromarray((np.clip(1-im,0,1)*255+.5).astype(np.uint8)).save(f'{OUT}/shade.webp',quality=82,method=4); print('shade',os.path.getsize(f'{OUT}/shade.webp')//1024,'KB',float(im.mean()))
 def save_rgb(a,path,q,size=None):
     from PIL import Image
     im=(np.clip(a,0,1)*255+.5).astype(np.uint8)
@@ -131,7 +146,7 @@ def main(W,OUT):
     Image.fromarray((np.clip(fa/1.4,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_a.png'); Image.fromarray((np.clip(fl/.5,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_l.png'); T('fog')
 def sv_up(a,n): return cv2.resize(a,(n,n),interpolation=cv2.INTER_LINEAR)
 if __name__=='__main__':
-    if sys.argv[1]=='trees': W=sys.argv[2]; t0=time.time(); A,B,C=scatter(np.load(f'{W}/sim_4096.npy'),np.load(f'{W}/near.npy'),np.load(f'{W}/seen.npy'),W); np.savez(f'{W}/trees.npz',A=A,B=B,C=C); print('trees',len(A),len(B),len(C),round(time.time()-t0))
+    if sys.argv[1]=='trees': W=sys.argv[2]; t0=time.time(); N=np.load(f'{W}/near.npy'); A,B,C,D=scatter(np.load(f'{W}/sim_4096.npy'),N,np.load(f'{W}/seen.npy'),W); np.savez(f'{W}/trees.npz',A=A,B=B,C=C,D=D); shade(A,N,sys.argv[3]); print('trees',len(A),len(B),len(C),len(D),round(time.time()-t0))
     elif sys.argv[1]=='mesh':
         import pickle; W=sys.argv[2]; t0=time.time(); S=polar_mesh(np.load(f'{W}/sim_4096.npy'),np.load(f'{W}/near.npy'),np.load(f'{W}/seen.npy'),W); print([ (n0,len(f)) for _,f,n0 in S],sum(len(f) for _,f,_ in S),round(time.time()-t0)); pickle.dump(S,open(f'{W}/landmesh.pkl','wb'))
     else: main(sys.argv[1],sys.argv[2])

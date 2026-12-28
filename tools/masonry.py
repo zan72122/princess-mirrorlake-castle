@@ -8,8 +8,25 @@ def orient(P,F):
 def tri4(F): F=np.asarray(F); return np.vstack([F[:,[0,1,2]],F[:,[0,2,3]]])
 def arch_top(L,u,y0,y1): ys=np.linspace(y0,y1,140); k=inside(np.c_[np.full(140,u),ys],L); return ys[k].max() if k.any() else y0
 def half(L,cu,w,y): us=np.linspace(0,w/2,70); k=inside(np.c_[cu+us*.999,np.full(70,y)],L); return us[k].max() if k.any() else 0
+HIDE=[]                                                                                                     # filled by castle.py
+def furnish(b,W,cu,y0,w,h,z,pick):
+    """what stands in the room behind a window: shelves, a table with a vase, a chandelier or a high chair back"""
+    k=pick%5; q=dict(tint=(.55,.42,.34)); s=1 if pick%2 else -1
+    if k==0:
+        for i in range(3): wbox(b,'oak',W,cu+s*w*.16,y0+h*(.10+.24*i),z,w*.62,.05,.24,.01,**q); [wbox(b,'oak',W,cu+s*w*.16+w*(.09*j-.24),y0+h*(.10+.24*i)+.15,z,w*.055,.20+.05*((i*3+j*5)%3),.16,0,tint=((.62,.20,.18),(.20,.34,.36),(.60,.46,.22),(.34,.22,.32))[(i+j*2+pick)%4]) for j in range(6) if (i*7+j+pick)%5]
+    elif k==1:
+        wbox(b,'oak',W,cu,y0+h*.16,z+.2,w*.78,.06,.5,.01,**q); P,F,U=lathe([(.05,0),(.11,.06),(.13,.16),(.07,.27),(.05,.32),(.08,.36)],12); b.add('terracotta',P+W(np.array([cu+s*w*.18]),np.array([y0+h*.16+.03]),np.array([z+.2]))[0],F,U)
+        for i in range(9): a=i*2.4; r=.05+.02*(i%4); wbox(b,'leaf',W,cu+s*w*.18+math.cos(a)*r*2.2,y0+h*.16+.42+.05*(i%5),z+.2+math.sin(a)*r,.10,.13,.05,.02,tint=(.6,.8,.5) if i%3 else (1.,.62,.60))
+    elif k==2:
+        P,F,U=sweep([(math.cos(a)*w*.24,0,math.sin(a)*w*.24) for a in np.linspace(0,TAU,16)[:-1]],ring(.022,6),closed=True); c=W(np.array([cu]),np.array([y0+h*.60]),np.array([z+.35]))[0]; b.add('brass',P+c,F,U); bar(b,'brass',c,c+[0,h*.38,0],.014,5)
+        for i in range(6): a=TAU*i/6; bar(b,'wax',c+[math.cos(a)*w*.24,0,math.sin(a)*w*.24],c+[math.cos(a)*w*.24,.13,math.sin(a)*w*.24],.02,5)
+    elif k==3:
+        wbox(b,'oak',W,cu-s*w*.14,y0+h*.24,z+.1,w*.40,h*.46,.07,.03,**q); wbox(b,'fabric' if False else 'curtain',W,cu-s*w*.14,y0+h*.25,z+.15,w*.30,h*.34,.04,.03,tint=(.42,.10,.12))
+DRAPE=((.46,.105,.115),(.46,.29,.095),(.10,.235,.27),(.55,.45,.34))
 def window(b,W,cu,y0,w,h,order,kind='round',t=.5,bars=(1,3),s=1.,tracery=False,room=True,warm=1.,curtain=True,sill=True):
-    n=7 if w>.7 else 4; o=arch_outline(w,h,kind,n,cu,y0); L=np.asarray(o)
+    at=W(np.array([cu]),np.array([y0]),np.zeros(1))[0]
+    if any(np.abs(at-q).max()<.45 for q in HIDE): return None                                               # nobody opens a window behind a tower or into a roof
+    pick=int(abs(at[0]*13.1+at[1]*7.7+at[2]*5.3)*3); n=7 if w>.7 else 4; o=arch_outline(w,h,kind,n,cu,y0); L=np.asarray(o)
     loop_sweep(b,'trim',W,o,[(0,.02),(0,-t)],crease=30)
     if s>.5: loop_sweep(b,'trim',W,o,[(.20*s,-.02),(.20*s,.05*s),(.15*s,.085*s),(.06*s,.085*s),(.03*s,.045*s),(0,.045*s),(0,0)],crease=30)
     else: loop_sweep(b,'trim',W,o,[(.10,-.02),(.10,.05),(0,.05),(0,0)],crease=30)
@@ -33,8 +50,12 @@ def window(b,W,cu,y0,w,h,order,kind='round',t=.5,bars=(1,3),s=1.,tracery=False,r
         dp=1.5; In=offset(L,.14); m=len(L); R=[W(L[:,0],L[:,1],np.full(m,-t)),W(In[:,0],In[:,1],np.full(m,-t-.02)),W(In[:,0],In[:,1],np.full(m,-t-dp))]; y=np.concatenate([L[:,1],In[:,1],In[:,1]]); sh=np.clip(.62-.22*(y-y0)/h,0,1)*warm
         b.add('room',np.vstack(R),grid_faces(3,m,True),tint=np.c_[sh,sh,sh],w=order,crease=20); P2,T=cdt([In],[]); q=np.clip(1-.35*np.abs(P2[:,0]-cu)/w-.25*np.abs((P2[:,1]-y0)/h-.55),0,1)*warm; b.add('room',W(P2[:,0],P2[:,1],np.full(len(P2),-t-dp)),T,P2,w=order,tint=np.c_[q,q,q])
         if curtain and w>.7:
+            col=DRAPE[(int(y0)+pick//7)%4]; op=(.20,.30,.38,.27,.13)[pick%5]; tie=(pick//3)%3                      # cloth, how far it is drawn, and whether it is tied back
             for sx in (-1,1):
-                us=np.linspace(0,1,8); ys=np.array([y0-.03,y0+h*.42,y0+h*.84]); g=np.array([.9,.5,1.]); P=[W(cu+sx*(w/2+.04-w*.30*k*us),np.full(8,yy),-t-.15+.03*np.cos(us*math.pi*7)) for yy,k in zip(ys,g)]; b.add('curtain',np.vstack(P),grid_faces(3,8),w=order,crease=80)
+                if tie==2 and sx<0 and op>.3: continue
+                us=np.linspace(0,1,10); v=np.linspace(0,1,9); g=(1.-.52*np.exp(-((v-.42)/.20)**2)-.10*np.clip(.42-v,0,1)) if tie<2 else 1.-.10*(1-v); P=[W(cu+sx*(w/2+.04-w*op*k*us),np.full(10,y0-.03+q*h*.87),-t-.15+.032*np.cos(us*math.pi*7+q*.8)*(.6+.4*k)) for q,k in zip(v,g)]; b.add('curtain',np.vstack(P),grid_faces(9,10),w=order,crease=80,tint=col)
+                if tie<2: wbox(b,'gold',W,cu+sx*(w/2+.02-w*op*.24),y0-.03+.42*h*.87,-t-.13,w*op*.55,.05,.10,.015)
+            if s>=1. and w>.9: furnish(b,W,cu,y0,w,h,-t-dp+.16,pick//2)
     return o
 # ------------------------------------------------------------------ slate roofs laid tile by tile
 SL=[(.30,.44,.50),(.26,.40,.47),(.34,.46,.52),(.25,.41,.44),(.38,.45,.52),(.31,.38,.47)]
@@ -42,12 +63,12 @@ def slates(b,rows,mat='slate',seed=0,th=.035):
     """rows: list of (left point, right point, up vector to the next row, normal, tile count)"""
     r=np.random.default_rng(seed); P=[];F=[];T=[];U=[];o=0
     for j,(A,B,up,nn,n) in enumerate(rows):
-        off=.5 if j%2 else 0.; e=np.r_[0,(np.arange(1,n+(1 if off else 0))-off)/n,1]; a=norm(B-A); wd=np.linalg.norm(B-A)
+        off=.5 if j%2 else 0.; lap=1.42 if j<len(rows)-1 else 1.02; e=np.r_[0,(np.arange(1,n+(1 if off else 0))-off)/n,1]; a=norm(B-A); wd=np.linalg.norm(B-A)
         for i in range(len(e)-1):
             l,q=e[i],e[i+1]
             if (q-l)*wd<.05: continue
-            g=.012/wd; lift=th*1.3+r.uniform(0,.014); dy=r.uniform(-.014,.014); u=norm(up); ln=np.linalg.norm(up)*1.42; p0=A+(B-A)*(l+g); p1=A+(B-A)*(q-g); k=r.uniform(-.012,.012)
-            pts=[p0+u*dy+nn*(lift+k),p1+u*dy+nn*(lift-k),p1+up*1.42+nn*.004,p0+up*1.42+nn*.004,p0+u*dy+nn*(lift+k-th),p1+u*dy+nn*(lift-k-th)]
+            g=.012/wd; lift=th*1.3+r.uniform(0,.014); dy=r.uniform(-.014,.014); u=norm(up); ln=np.linalg.norm(up)*lap; p0=A+(B-A)*(l+g); p1=A+(B-A)*(q-g); k=r.uniform(-.012,.012)
+            pts=[p0+u*dy+nn*(lift+k),p1+u*dy+nn*(lift-k),p1+up*lap+nn*.004,p0+up*lap+nn*.004,p0+u*dy+nn*(lift+k-th),p1+u*dy+nn*(lift-k-th)]
             P+=pts; F+=[(o,o+1,o+2),(o,o+2,o+3),(o+4,o+5,o+1),(o+4,o+1,o)]; c=np.clip((np.array(SL[r.integers(6)])*.45+np.mean(np.array(SL),0)*.55)*r.uniform(.90,1.10)*1.25,0,1); T+=[c]*6; ou=r.uniform(0,3,2); x0=l*wd;x1=q*wd; U+=[(ou[0]+x0,ou[1]),(ou[0]+x1,ou[1]),(ou[0]+x1,ou[1]+ln),(ou[0]+x0,ou[1]+ln),(ou[0]+x0,ou[1]-.03),(ou[0]+x1,ou[1]-.03)]; o+=6
     if P: b.add(mat,np.array(P),np.array(F),np.array(U),tint=np.array(T),crease=25)
 def roof_face(b,A,B,C,D,L=.46,tile=.5,seed=0,tint=(.2,.3,.34)):
@@ -57,8 +78,10 @@ def roof_face(b,A,B,C,D,L=.46,tile=.5,seed=0,tint=(.2,.3,.34)):
         t=j/m; a=A+(D-A)*t; c=B+(C-B)*t; w=np.linalg.norm(c-a)
         if w<.15: break
         up=((D-A)-norm(B-A)*np.dot(D-A,norm(B-A)))/m; R.append((a,c,up,n,max(1,int(round(w/tile)))))
-    e=norm(B-A); P,F,U=sweep([A-n*.02-e*.02,B-n*.02+e*.02],rect(.13,.12,.03)); b.add('lead',P,F,U,crease=30)
-    slates(b,R,seed=seed); P=np.array([A,B,C,D])-n*.05; b.add('slate',P,np.array([(0,1,2),(0,2,3)]) if np.linalg.norm(C-D)>1e-3 else np.array([(0,1,2)]),tint=tint)
+    e=norm(B-A)
+    if L>.4: i_=norm(np.array([n[0],0,n[2]]))*-1.; Q=np.array([A,B,B+i_*.95,A+i_*.95])-[0,.045,0]; f=np.array([(0,1,2),(0,2,3)]); f=f if np.cross(Q[1]-Q[0],Q[2]-Q[0])[1]<0 else f[:,::-1]; b.add('oak',Q,f,tint=(.50,.44,.40),tess=1.4)          # boarded eave, closed back to the wall
+    P,F,U=sweep([A-n*.02-e*.02,B-n*.02+e*.02],rect(.13,.12,.03)); b.add('lead',P,F,U,crease=30)
+    slates(b,R,seed=seed); Q=np.array([A,B,C,D])-n*.075; b.add('oak',Q,np.array([(2,1,0),(3,2,0)]) if np.linalg.norm(C-D)>1e-3 else np.array([(2,1,0)]),tint=(.50,.44,.40)); P=np.array([A,B,C,D])-n*.05; b.add('slate',P,np.array([(0,1,2),(0,2,3)]) if np.linalg.norm(C-D)>1e-3 else np.array([(0,1,2)]),tint=tint)
     b.add('oak',P[[0,1,2,3]]-n*.06,np.array([(2,1,0),(3,2,0)]) if np.linalg.norm(C-D)>1e-3 else np.array([(2,1,0)]),tint=(.6,.55,.5))
 def bar(b,mat,p,q,r=.09,n=6,**k): P,F,U=sweep([p,q],ring(r,n)); b.add(mat,P,F,U,crease=40,**k)
 def crest(b,p,q,step=.42,h=.38):
@@ -68,6 +91,7 @@ def crest(b,p,q,step=.42,h=.38):
 def cone_roof(b,c,prof,L=.40,tile=.42,seed=0):
     c=np.asarray(c,float); p=np.asarray(prof,float); d=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; m=int((d[-1]-.35)/L); r_=np.random.default_rng(seed); P=[];F=[];T=[];U=[];o=0
     f=lambda q:(np.interp(q,d,p[:,0]),np.interp(q,d,p[:,1]))
+    e0,y_=p[0]; r1_,y1_=f(min(1.2,d[-1]*.3)); Q,G,V=lathe([(e0-.01,y_-.045),(e0+.075,y_-.03),(e0+.085,y_+.02),(e0+.03,y_+.035)],max(20,int(e0*12))); b.add('lead',Q+c,G,V,crease=30); Q,G,V=lathe([(r1_-.03,y1_-.02),(e0,y_-.03)],max(20,int(e0*12))); b.add('oak',Q+c,G[:,::-1],V,tint=(.50,.44,.40)); b.add('oak',Q+c,G,V,tint=(.50,.44,.40))   # drip edge and boarding under the lowest tiles
     for j in range(m):
         r0,y0=f(j*L); r1,y1=f(min((j+1.42)*L,d[-1])); n=max(7,int(round(TAU*r0/tile))); sl=norm(np.array([r1-r0,y1-y0])); nr,ny=sl[1],-sl[0]
         if nr<0: nr,ny=-nr,-ny
@@ -104,8 +128,8 @@ def corbels(b,W,U,y,d1,h=.8,w=.28,n=None,closed=True):
         u=p*(i+.5); m=7; a=np.linspace(0,math.pi,m); ol=[(u-p/2,y),(u-p/2,y-hh)]+[(u-r*math.cos(q),y-hh+r*math.sin(q)) for q in a]+[(u+p/2,y-hh),(u+p/2,y)]; PP,FF,_=extrude([ol[::-1]],d1-.16,d1-.02); b.add('trim',W(PP[:,0],PP[:,1],PP[:,2]),FF,PP[:,:2],crease=20)
         ar=np.array([(u-r*math.cos(q),y-hh+r*math.sin(q)) for q in a]); P=np.vstack([W(ar[:,0],ar[:,1],np.full(m,d1-.02)),W(ar[:,0],ar[:,1],np.full(m,-.02))]); b.add('trim',P,grid_faces(2,m)[:,::-1],crease=50)
 def wrapwall(b,c,r,y0,y1,holes,**k):
-    per=TAU*r; q=max(1,round(per/4))*4/per; W=cyl_map(c,r); n0=len(b.parts.get('ashlar',[])); lo=min([h[:,0].min() for h in holes]+[0])-.3; lo=lo if holes and min(h[:,0].min() for h in holes)<.05 else 0; hi=max([h[:,0].max() for h in holes]+[0]); wall(b,'ashlar',W,lo,lo+per,y0,y1,holes,du=min(.6,r*.22),dy=.9,**k); C,U,T,Ww,cr,te=b.parts['ashlar'][n0]; U=U.copy(); U[...,0]*=q; b.parts['ashlar'][n0]=(C,U,T,Ww,cr,te)
-def tower(b,c,r,y0,y1,roof,wins=(),over=.34,crown=1.7,seed=0,courses=(),vane=None,batter=True,lights=None,top='roof'):
+    holes=[h for h in holes if h is not None]; per=TAU*r; q=max(1,round(per/4))*4/per; W=cyl_map(c,r); n0=len(b.parts.get('ashlar',[])); lo=min([h[:,0].min() for h in holes]+[0])-.3; lo=lo if holes and min(h[:,0].min() for h in holes)<.05 else 0; hi=max([h[:,0].max() for h in holes]+[0]); wall(b,'ashlar',W,lo,lo+per,y0,y1,holes,du=min(.6,r*.22),dy=.9,**k); C,U,T,Ww,cr,te=b.parts['ashlar'][n0]; U=U.copy(); U[...,0]*=q; b.parts['ashlar'][n0]=(C,U,T,Ww,cr,te)
+def tower(b,c,r,y0,y1,roof,wins=(),over=.34,crown=1.75,seed=0,courses=(),vane=None,batter=True,lights=None,top='roof'):
     """round tower: battered foot, string courses, corbelled crown with its own small lights, flared slate cone"""
     c=np.asarray(c,float); W=cyl_map(c,r); per=TAU*r; H=[window(b,W,(a%TAU)*r if (a%TAU)*r>.75 else (a%TAU)*r,y,w,h,o,k,t=.42,s=.72,bars=(1 if w>.6 else 0,2)) for a,y,w,h,k,o in wins]; wrapwall(b,c,r,y0,y1,H)
     if batter: P,F,U=lathe([(r+.55,y0-1.2),(r+.45,y0+.6),(r+.36,y0+.75),(r+.08,y0+1.5),(r-.02,y0+1.6)],40,uref=r); b.add('ashlar',P+c,F,U,crease=30,tess=1.)
@@ -114,17 +138,17 @@ def tower(b,c,r,y0,y1,roof,wins=(),over=.34,crown=1.7,seed=0,courses=(),vane=Non
     if top!='roof':
         P,F,U=lathe([(0,y1+.4),(ro-.3,y1+.4)],36); b.add('paving',P+c,F[:,::-1]); P,F,U=lathe([(ro,y1+.1),(ro,y1+.9),(ro-.36,y1+.9),(ro-.36,y1+.35)],40,uref=ro); b.add('ashlar',P+c,F,U,crease=20); merlons(b,Wc,0,TAU*ro,y1+.88,-.18,pitch=1.05,mw=.6,h=.7,th=.34); return
     m=max(5,int(TAU*ro/1.7)); H=[]
-    for i in range(m): H.append(window(b,Wc,TAU*ro*(i+.5)/m,y1+.45,.42,.95,lights if lights is not None else .9,'round',t=.3,bars=(0,1),s=.4,sill=False,curtain=False))
+    for i in range(m): H.append(window(b,Wc,TAU*ro*(i+.5)/m,y1+.42,.42,.86,lights if lights is not None else .9,'round',t=.3,bars=(0,1),s=.4,sill=False,curtain=False))
     wrapwall(b,c,ro,y1+.15,y1+crown,H); ye=y1+crown; course(b,c,ro,ye,CORN); e=ro+.50; cone_roof(b,c,[(e,ye+.12),(e*.79,ye+.12+roof*.095),(e*.53,ye+roof*.33),(e*.25,ye+roof*.69),(.09,ye+roof)],seed=seed); P,F,U=lathe([(ro-.1,ye+.02),(e*.97,ye+.08)],28); b.add('oak',P+c,F,U,tint=(.6,.55,.5)); finial(b,c+[0,ye+roof,0],1.,vane)
 # ------------------------------------------------------------------ classical parts
 def baluster(h=.72): return [(.085,0),(.085,.05),(.05,.07),(.042,.11),(.075,.20),(.088,.28),(.07,.38),(.042,.50),(.036,.58),(.05,.62),(.05,.65),(.082,.67),(.082,h)]
 def balustrade(b,p,q,y,lamp=False,post0=True,post1=True,rail=1.0):
     p=np.array([p[0],y,p[1]],float); q=np.array([q[0],y,q[1]],float); L=np.linalg.norm(q-p); d=(q-p)/L; n=max(2,int(L/.30)); R=np.stack([d,[0,1,0],np.cross(d,[0,1,0])],1); mid=(p+q)/2
     for (yy,h,w) in ((.07,.14,.30),(rail-.09,.10,.26),(rail,.09,.36)): P,F,_=box((0,0,0),(L,h,w),.025); b.add('trim',P@R.T+mid+[0,yy,0],F,crease=30,tess=1.2)
-    bp,bf,bu=lathe([(r,h*(rail-.28)/.72+.14) for r,h in baluster()],8)
+    bp,bf,bu=lathe([(r,h*(rail-.28)/.72+.14) for r,h in baluster()],12)
     for i in range(n): b.add('trim',bp+p+d*L*(i+.5)/n,bf,bu,crease=40)
     for ok,e in ((post0,p),(post1,q)):
-        if ok: P,F,_=box((0,rail/2+.02,0),(.46,rail+.1,.46),.03); b.add('trim',P@R.T+e,F,crease=30); P,F,_=box((0,rail+.12,0),(.58,.12,.58),.03); b.add('trim',P@R.T+e,F,crease=30); P,F,U=lathe([(0,.15),(.16,.16),(.20,.22),(.12,.30),(.21,.44),(.21,.54),(.12,.66),(0,.70)][1:],12); b.add('trim',np.vstack([P])+e+[0,rail,0],F,U,crease=40)
+        if ok: P,F,_=box((0,rail/2+.02,0),(.46,rail+.1,.46),.03); b.add('trim',P@R.T+e,F,crease=30); P,F,_=box((0,rail+.12,0),(.58,.12,.58),.03); b.add('trim',P@R.T+e,F,crease=30); P,F,U=lathe([(0,.15),(.16,.16),(.20,.22),(.12,.30),(.21,.44),(.21,.54),(.12,.66),(0,.70)][1:],20); b.add('trim',np.vstack([P])+e+[0,rail,0],F,U,crease=40)
 def column(b,c,h,r=.26,mat='trim',seg=16):
     P,F,_=box((c[0],c[1]+.09,c[2]),(r*2.9,.18,r*2.9),.02); b.add(mat,P,F,crease=30); P,F,U=lathe([(r*1.38,.18),(r*1.42,.24),(r*1.36,.31),(r*1.12,.34),(r*1.12,.38),(r*1.24,.42),(r*1.2,.48),(r,.53),(r*1.02,h*.35),(r*.88,h-.62),(r*1.02,h-.60),(r*1.02,h-.56),(r*.90,h-.53),(r*.98,h-.40),(r*1.25,h-.24),(r*1.5,h-.16),(r*1.5,h-.14)],seg,cum=True); b.add(mat,P+np.asarray(c),F,U,crease=35)
     for k in range(8):                                                                                      # capital: eight curled leaves around the bell
@@ -144,7 +168,7 @@ def planks(b,W,u0,u1,y0,y1,d,n,mat='oak',th=.08,tint=(.9,.85,.8)):
     for i in range(n): u=u0+(u1-u0)*(i+.5)/n; wbox(b,mat,W,u,(y0+y1)/2,d,(u1-u0)/n*.95,y1-y0,th,.01,tint=jit(tint,.12))
 def door(b,W,cu,y0,w,h,t=.6,kind='round'):
     o=arch_outline(w,h,kind,8,cu,y0); L=np.asarray(o); loop_sweep(b,'trim',W,o,[(.30,-.02),(.30,.08),(.23,.13),(.08,.13),(0,.05),(0,-t)],crease=30); n=max(4,int(w/.24))
-    for i in range(n): x=cu-w/2+w*(i+.5)/n; yt=arch_top(L,x+np.sign(cu-x)*(-w/n*.4),y0,y0+h); wbox(b,'oak',W,x,(y0+yt)/2,-t*.75,w/n*.94,max(.2,yt-y0),.10,.012,tint=jit((.9,.85,.8),.14))
+    for i in range(n): x0=cu-w/2+w*i/n+.004; x1=cu-w/2+w*(i+1)/n-.004; xs=np.linspace(x0,x1,5); ys=[arch_top(L,np.clip(x,cu-w*.499,cu+w*.499),y0,y0+h)+.03 for x in xs]; P,F,_=extrude([np.array([(x0,y0),(x1,y0)]+[(x,y) for x,y in zip(xs[::-1],ys[::-1])])],-t*.75-.05,-t*.75+.05+.006*(i%2),.008); b.add('oak',W(P[:,0],P[:,1],P[:,2]),F,P[:,:2],crease=30,tint=jit((.9,.85,.8),.14))
     P2,T=cdt([L],[]); b.add('oak',W(P2[:,0],P2[:,1],np.full(len(P2),-t*.75-.04)),T,P2,tint=(.35,.3,.28))
     for yy in (y0+h*.18,y0+h*.6): hw=half(L,cu,w,yy)*.94; wbox(b,'iron',W,cu,yy,-t*.75+.06,2*hw,.09,.03,.008)
     P,F,U=sweep([(math.cos(a)*.12,math.sin(a)*.12,0) for a in np.linspace(0,TAU,16)[:-1]],ring(.016,6),closed=True); b.add('brass',W(P[:,0]+cu+w*.18,P[:,1]+y0+h*.4,P[:,2]-t*.75+.09),F,U); return o

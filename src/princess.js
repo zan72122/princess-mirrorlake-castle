@@ -62,7 +62,7 @@ export function makePrincessMaterials(tex, mats) {
   M.pearl = mk('pearl', Y, { color: new THREE.Color().setRGB(.84, .78, .74), roughness: .30, clearcoat: .7, clearcoatRoughness: .12, envMapIntensity: 1.1 }, {}, 0);
   M.gem = mk('gem', Y, { color: new THREE.Color().setRGB(.10, .55, .60), roughness: .06, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 1.8 }, { emissive: 'totalEmissiveRadiance+=vec3(.05,.34,.36)*(.5+.45*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.));' });
   M.lotus = mk('lotus', S, { color: new THREE.Color(.86, .62, .66), roughness: .42, side: THREE.DoubleSide }, { emissive: '{ float r=vUvP.y; totalEmissiveRadiance+=mix(vec3(1.9,.62,.22),vec3(1.1,.26,.20),smoothstep(.1,.6,r))*(1.-.55*smoothstep(.2,.65,r))*uHeld.w; }' });
-  M.wax = mk('wax', S, { color: new THREE.Color(.85, .8, .68), roughness: .5 }, { emissive: 'totalEmissiveRadiance+=vec3(1.,.42,.12)*uHeld.w*.9;' }); M.flame = mk('flame', S, { color: 0 }, { emissive: 'totalEmissiveRadiance+=vec3(1.,.55,.18)*22.*uHeld.w*(.9+.1*sin(uTime*9.));' });
+  M.wax = mk('wax', S, { color: new THREE.Color(.85, .8, .68), roughness: .5 }, { emissive: 'totalEmissiveRadiance+=vec3(1.,.42,.12)*uHeld.w*.9;' }); M.flame = mk('flame', S, { color: 0 }, { emissive: 'if(uHeld.w<.01) discard; totalEmissiveRadiance+=vec3(1.,.55,.18)*22.*uHeld.w*(.9+.1*sin(uTime*9.));' });
   for (const k in M) M[k].userData.sway = { skin: 0, hair: .05, dress: .30, chemise: .30, gold: .30, silver: .30, veil: .42 }[k] ?? 0;
   return M;
 }
@@ -80,5 +80,5 @@ export class Princess {
   set(x, z, yaw, raise = 0, hy = 0, hp = 0, y = 0) { this.g.position.set(x, y, z); this.g.rotation.y = yaw; this.arm.rotation.set(-raise * .55, raise * .10, raise * -.10); P.uHead.value.set(hy, hp); this.g.updateMatrixWorld(true); const t = this.tip.clone().applyMatrix4(this.arm.matrixWorld); P.uHeld.value.set(t.x, t.y, t.z, P.uHeld.value.w); }
   /** joy 0..1 opens the smile; eyes close briefly every few seconds, sometimes twice */
   face(t, joy, dt) { const k = 1 - Math.exp(-dt * 3); P.uSmile.value += (joy - P.uSmile.value) * k; const c = t % 4.3, n = Math.floor(t / 4.3) % 3 === 1; const b = x => { const u = (c - x) / .17; return u > 0 && u < 1 ? Math.sin(u * Math.PI) ** .7 : 0; }; P.uBlink.value = Math.max(b(2.2), n ? b(2.52) : 0); }
-  cloth(vx, vz, dt) { const c = Math.cos(-this.g.rotation.y), s = Math.sin(-this.g.rotation.y), lx = vx * c + vz * s, lz = -vx * s + vz * c, k = 1 - Math.exp(-dt * 4); this.lag.x += (-lx * .55 - this.lag.x) * k; this.lag.z += (-lz * .55 - this.lag.z) * k; P.uLag.value.copy(this.lag); P.uAct.value += (Math.min(1, Math.hypot(vx, vz)) - P.uAct.value) * k; }
+  cloth(vx, vz, dt) { const c = Math.cos(-this.g.rotation.y), s = Math.sin(-this.g.rotation.y), lx = vx * c + vz * s, lz = -vx * s + vz * c, k = 1 - Math.exp(-dt * 4); const q = .55 / (1 + Math.hypot(vx, vz) * .16); this.lag.x += (-lx * q - this.lag.x) * k; this.lag.z += (-lz * q - this.lag.z) * k; P.uLag.value.copy(this.lag); P.uAct.value += (Math.min(1, Math.hypot(vx, vz)) - P.uAct.value) * k; }
 }

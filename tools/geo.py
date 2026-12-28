@@ -306,7 +306,7 @@ def cyl_map(c, r, y0=0.0):
     f.R=r; return f
 
 def wall(b, mat, W, u0, u1, y0, y1, holes=(), du=0.6, dy=0.8, tint=(1,1,1), d=0.0, tess=None, uvo=(0,0), outer=None):
-    nu=max(1,int(round((u1-u0)/du))); ny=max(1,int(round((y1-y0)/dy)))
+    holes=[h for h in holes if h is not None]; nu=max(1,int(round((u1-u0)/du))); ny=max(1,int(round((y1-y0)/dy)))
     us=np.linspace(u0,u1,nu+1); ys=np.linspace(y0,y1,ny+1)
     if outer is None: outer=[(x,y0) for x in us[:-1]]+[(u1,y) for y in ys[:-1]]+[(x,y1) for x in us[:0:-1]]+[(u0,y) for y in ys[:0:-1]]
     g=np.array([(x,y) for x in us[1:-1] for y in ys[1:-1]]).reshape(-1,2)

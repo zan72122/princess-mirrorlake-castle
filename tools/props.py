@@ -17,7 +17,7 @@ def crag_field(x,y,z):
     reach=1.6+2.4*lump+1.5*lean+(cid-.5)*2.2+edge*2.6                                                # blocks step in and out between open joints
     k1=(d1+reach+(8.0-y)*.42); s1=np.minimum(k1*.75,(8.12-y)+np.minimum(0,d1+.6)*.55+np.where(d1<0,(cid-.5)*1.4,0))
     top=.55+1.5*np.clip(-(x+20)/16,0,1)*np.clip((14-z)/6,0,1); k2=(d2+1.3+1.6*lump+1.2*lean+(cid-.5)*1.4+edge*1.6+(1-y)*.6); s2=np.minimum(k2*.75,top-y+(cid-.5)*.8+lump*.6)
-    sk=np.minimum((np.minimum(pdist(x[:,0,:],z[:,0,:],[(18.,-2.),(41.,-2.),(43.,4.),(33.,12.),(23.,17.)])[:,None,:]+1.5+2*lump+(cid-.5)*2+edge*2,9)),8.0-np.clip(z+1.5,0,99)*.62-y+(cid-.5)*1.8+lump*1.4); return np.maximum(np.maximum(s1,s2),sk)
+    sk=np.minimum((np.minimum(pdist(x[:,0,:],z[:,0,:],[(18.,-2.),(41.,-2.),(43.,4.),(33.,12.),(23.,17.)])[:,None,:]+1.5+2*lump+(cid-.5)*2+edge*2,9)),8.0-np.clip(z+1.5,0,99)*.62-y+(cid-.5)*1.8+lump*1.4); s=np.maximum(np.maximum(s1,s2),sk); return np.where((x>36.)&(np.abs(z+16.)<5.2),np.minimum(s,(7.55-y)*.75),s)                # the road through the gate runs over the rock, not through it
 def crag(b,tris=52000):
     h=.55; X=np.arange(-52,60,h); Y=np.arange(-6.,10.,h); Z=np.arange(-42,40,h); x,y,z=np.meshgrid(X,Y,Z,indexing='ij'); f=crag_field(x,y,z); f[[0,-1]]=-1; f[:,:,[0,-1]]=-1; f[:,-1]=-1; f[:,0]=-1; v,F,_,_=marching_cubes(f.astype(np.float32),0,spacing=(h,h,h)); v=v+[X[0],Y[0],Z[0]]
     n=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); c=v[F].mean(1); F=F if (n[:,1]*(c[:,1]>7.5)).sum()>0 else F[:,::-1]; c=v[F].mean(1); hid=(c[:,1]<-4.6)|((pdist(c[None,:,0],c[None,:,2],WARD)[0]>2.2)&(c[:,1]>6.5)); F=F[~hid]; u,i=np.unique(F,return_inverse=True); v,F=fs.simplify(v[u].astype(np.float32),i.reshape(-1,3).astype(np.int32),target_reduction=1-tris/len(F),agg=3); v=v.astype(float)
@@ -93,6 +93,18 @@ def shrub(s,seed,hue=(.55,.78,.46),flower=None):
     if flower is not None:
         for i in range(18): a=r.random()*TAU; e=math.acos(r.uniform(.1,1)); o=np.array([math.sin(e)*math.cos(a),math.cos(e)*.85,math.sin(e)*math.sin(a)]); K.rosette(b,o*s*1.0*(1+.25*math.sin(a*3+seed)),s*.085,jit(flower,.06),a,5)
     return b
+def bush(seed,lod):
+    """waist-high thicket, about 1.6 m across: shoots fanning from several roots"""
+    b=Builder(); r=np.random.default_rng(seed); k=[90,26][lod]; R=np.array([(r.uniform(-.45,.45),0,r.uniform(-.40,.40)) for _ in range(5)])
+    for i in range(k): a=r.random()*TAU; e=math.acos(r.uniform(.02,1)); o=np.array([math.sin(e)*math.cos(a),math.cos(e),math.sin(e)*math.sin(a)]); c=R[i%5]; p=c+o*np.array([.62,.85,.62])*r.uniform(.45,1.); leafblade(b,'leaf',p,norm(o+r.normal(0,.45,3)),[.30,.62][lod],[.10,.25][lod],.3,np.clip(jit((.80,.86,.62),.2)*(.45+.65*p[1]),0,1),n=[2,1][lod])
+    return b
+def tuft(seed,lod):
+    """long meadow grass bent by the wind"""
+    b=Builder(); r=np.random.default_rng(seed)
+    for i in range([26,8][lod]): a=r.random()*TAU; o=np.array([math.cos(a),0,math.sin(a)]); leafblade(b,'grass',o*r.uniform(0,.30),norm(o*r.uniform(.25,.9)+[.15,1.,.1]),r.uniform(.5,1.05),[.022,.075][lod],.55,np.clip(jit((1.,.95,.70),.2),0,1),n=[4,2][lod])
+    return b
+def stone(seed,lod):
+    b=Builder(); P,F=icosphere([3,1][lod]); q=P*[1.,.68,.85]; q=q*(1+.30*fbm(q*1.2+seed,3,seed%97)[:,None]); f1,f2,cid=worley(q*1.4+seed,7); q=q*(1-.16*cid[...,None])*.8; b.add('stone',q+[0,.16,0],F,tint=np.clip((.82+.18*np.clip(q[:,1:2],-1,1))*np.ones(3),0,1),crease=30); return b
 def reeds(b,c,n,R,r,h=1.9):
     c=np.asarray(c,float)
     for i in range(n):
@@ -115,15 +127,23 @@ def lotus(b,c,order,s=1.):
         for i in range(k): t=TAU*(i+.5*(L%2))/k; d=np.array([math.cos(t)*math.cos(el),math.sin(el),math.sin(t)*math.cos(el)]); leafblade(b,'lotus',c+np.array([math.cos(t)*.13,.05+.03*L,math.sin(t)*.13])*s,d,(.62-.07*L)*s,(.155-.015*L)*s,-.42,jit((1.,.80+.05*L,.82),.03),n=6); b.parts['lotus'][-1]=b.parts['lotus'][-1][:3]+(np.full_like(b.parts['lotus'][-1][3],order),)+b.parts['lotus'][-1][4:]
     P,F,U=lathe([(.10,.04),(.12,.10),(.12,.26),(.10,.28),(0,.27)],14); b.add('wax',P*s+c,F,U,w=order); P,F,U=lathe([(.001,.29),(.034,.325),(.044,.38),(.028,.47),(.001,.60)],10); b.add('flame',P*s+c,F,U,crease=90,w=order)
 def swan(b,c,a,s=1.,pose=0):
-    q=Builder(); n=22; m=20                                                                               # body as one lofted shell, neck a tapered S, folded wing feathers
-    t=np.linspace(0,1,n); cz=-.62+1.28*t; hw=.27*np.sin(math.pi*np.clip(t*.94+.0,0,1))**.62; hh=.25*np.sin(math.pi*np.clip(t*.93,0,1))**.62; cy=.12+.34*np.clip(.42-t,0,1)**1.5+.05*t*t; A=np.linspace(0,TAU,m,endpoint=False); P=np.array([[ (math.cos(x)*w,y+math.sin(x)*(h if math.sin(x)>0 else h*.8),z) for x in A] for z,w,h,y in zip(cz,hw,hh,cy)]).reshape(-1,3); q.add('swan',P,grid_faces(n,m,True),crease=85)
-    N=np.array([(0,.17,.44),(0,.24,.64),(0,.40,.76),(0,.60,.72),(0,.78,.60),(0,.94,.56),(0,1.02,.65),(0,.985,.78)]) if pose==0 else np.array([(0,.17,.44),(0,.24,.63),(0,.40,.74),(0,.56,.66),(0,.70,.54),(0,.84,.53),(0,.90,.63),(0,.84,.75)])
-    from scipy.interpolate import CubicSpline; T=np.linspace(0,1,len(N)); u=np.linspace(0,1,26); path=CubicSpline(T,N)(u); P,F,U=sweep(path,ring(.055,12),scale=np.interp(u,[0,.15,.5,.80,.90,1],[2.1,1.35,.92,.92,1.22,.72])[:,None]); q.add('swan',P,F,U,crease=85); h=path[-1]; d=norm(path[-1]-path[-4]); P,F,U=sweep([h-d*.03,h+d*.05,h+d*.12,h+d*.165],ring(.036,10,ry=.028),scale=[1.12,.95,.72,.35]); q.add('petal',P,F,U,crease=70,tint=(1.,.50,.16)); P,F=icosphere(1); q.add('iron',P*.026+h-d*.0+[0,.030,0],F,crease=80); [q.add('iron',P*.0115+h-d*.035+[sg*.043,.014,0],F,crease=80) for sg in (-1,1)]
-    for sg in (-1,1):                                                                                     # folded wing: a tapering shell, coverts as shallow scallops, long flight feathers behind
-        n=18; m=12; t=np.linspace(0,1,n); wv=np.sin(math.pi*np.clip(t*.97+.0,0,1))**.7; A=np.linspace(0,TAU,m,endpoint=False); C=np.c_[sg*(.175-.10*t**1.5),.265+.05*np.sin(math.pi*t)+.07*t*t,.36-1.02*t]; sc=1+.05*np.sin(t*math.pi*9)
-        P=np.array([[C[i]+[math.cos(x)*.085*wv[i]*sc[i]+sg*.012,math.sin(x)*.150*wv[i]*sc[i]*(1.15-.4*t[i]),0] for x in A] for i in range(n)]).reshape(-1,3); q.add('swan',P,grid_faces(n,m,True)[:,::-1],crease=80)
-        for i in range(6): e=i/5; leafblade(q,'swan',np.array([sg*(.13-.05*e),.30+.045*e,-.34-.06*e]),np.array([sg*(-.16+.10*e),.02+.20*e,-1.]),.52-.05*i,.055,-.10,(1,1,1) if i%2 else (.95,.95,.98),n=3)
-    for i in range(5): e=(i-2)/2; leafblade(q,'swan',np.array([e*.09,.23,-.50]),np.array([e*.30,.10,-1]),.30,.055,-.1,(1,1,1),n=3)
+    """one skin from tail to bill along a planar spine, so neck and breast flow into each other; wings are folded shells laid with overlapping feathers"""
+    from scipy.interpolate import PchipInterpolator, CubicSpline
+    q=Builder(); m=22                                        # spine: y, z, half width, half height
+    K=np.array([(.235,-.70,.020,.012),(.215,-.62,.085,.050),(.165,-.46,.185,.130),(.130,-.24,.262,.205),(.120,.02,.285,.235),(.140,.26,.245,.225),(.205,.45,.165,.165),(.330,.575,.098,.105),(.480,.625,.068,.074),(.640,.590,.057,.060),(.790,.535,.052,.054),(.905,.535,.052,.053),(.985,.580,.056,.055),(1.010,.655,.056,.052),(.990,.725,.042,.038),(.972,.765,.028,.026)] if pose==0 else [(.235,-.70,.020,.012),(.215,-.62,.085,.050),(.165,-.46,.185,.130),(.130,-.24,.262,.205),(.120,.02,.285,.235),(.140,.26,.245,.225),(.205,.45,.165,.165),(.320,.580,.098,.105),(.445,.625,.068,.074),(.570,.585,.057,.060),(.690,.515,.052,.054),(.790,.505,.052,.053),(.865,.555,.056,.055),(.870,.635,.056,.052),(.825,.695,.042,.038),(.795,.728,.028,.026)])
+    d=np.r_[0,np.cumsum(np.hypot(*np.diff(K[:,:2],axis=0).T))]; u=np.linspace(0,d[-1],64); cy=CubicSpline(d,K[:,0]); cz=CubicSpline(d,K[:,1]); w=PchipInterpolator(d,K[:,2])(u); h=PchipInterpolator(d,K[:,3])(u); y,z=cy(u),cz(u); ty,tz=cy(u,1),cz(u,1); l=np.hypot(ty,tz); ty,tz=ty/l,tz/l; A=np.linspace(0,TAU,m,endpoint=False)
+    P=np.array([[(math.cos(x)*w[i],y[i]+math.sin(x)*h[i]*tz[i],z[i]-math.sin(x)*h[i]*ty[i]) for x in A] for i in range(64)]).reshape(-1,3); q.add('swan',P,grid_faces(64,m,True),crease=88)
+    e=np.array([0,y[-1],z[-1]]); dr=np.array([0,ty[-1],tz[-1]]); P,F,U=sweep([e-dr*.035,e+dr*.02,e+dr*.07,e+dr*.115,e+dr*.135],ring(.034,12,ry=.024),scale=[1.02,.96,.80,.62,.25]); q.add('petal',P,F,U,crease=70,tint=(1.,.44,.12)); P,F=icosphere(2); q.add('iron',P*[.022,.026,.034]+e+[0,.030,-.012],F,crease=80)
+    for sg in (-1,1): q.add('iron',P*.0105+e-dr*.062+[sg*.044,.016,0],F,crease=80); Q,G,V=sweep([e-dr*.062+[sg*.040,.014,0],e-dr*.030+[sg*.034,.012,0],e+dr*.004+[sg*.026,.012,0]],ring(.010,6)); q.add('iron',Q,G,V,crease=80)
+    quill=lambda p,dv,L,wd,dp,k,mt='swan': leafblade(q,mt,np.asarray(p,float),np.asarray(dv,float),L,wd,dp,(1,1,1) if k%2 else (.965,.965,.985),n=5)
+    for sg in (-1,1):
+        n=20; mm=14; t=np.linspace(0,1,n); wv=np.sin(math.pi*np.clip(t*.95+.03,0,1))**.62; B=np.linspace(0,TAU,mm,endpoint=False); C=np.c_[sg*(.205-.085*t**1.4),.250+.055*np.sin(math.pi*t)+.045*t*t,.33-.98*t]
+        P=np.array([[C[i]+[math.cos(x)*.075*wv[i]+sg*.010,math.sin(x)*.150*wv[i]*(1.12-.45*t[i]),0] for x in B] for i in range(n)]).reshape(-1,3); q.add('swan',P,grid_faces(n,mm,True)[:,::-1],crease=80)
+        for row,(k0,L,wd) in enumerate(((7,.30,.070),(8,.36,.062))):                                        # coverts, then flight feathers, each half hidden by the next
+            for i in range(k0): f=i/(k0-1); quill((sg*(.262-.03*row-.055*f),.375-.20*f,.06-.17*row-.10*f),(sg*(-.10+.02*row),-.02+.05*f,-1.),L*(1.1-.2*f),wd,-.10+.12*f,i+row)
+        for i in range(7): f=i/6; quill((sg*(.175-.09*f),.300+.055*f,-.40-.03*i),(sg*(-.22+.16*f),.03+.16*f,-1.),.44-.04*i,.062,-.10,i)
+    for r_ in (0,1):
+        for i in range(7): f=(i-3)/3; quill((f*.075,.232+.018*r_-.012*f*f,-.52+.03*r_),(f*.34,.16+.10*r_,-1.),.28-.03*abs(f),.058,-.10,i+r_)
     b.merge(q,roty(a),c,s)
 def boat(b,c,a):
     q=Builder(); n=21; t=np.linspace(-1,1,n); L=2.35; prof=np.array([(0,-.30),(.30,-.27),(.55,-.12),(.70,.10),(.76,.34)]); hw=np.clip(1-np.abs(t)**2.6,0,1)**.75; sh=.24*np.abs(t)**2.2; rk=.20*np.abs(t)**3
@@ -131,9 +151,15 @@ def boat(b,c,a):
         for off,fl in ((0,False),(.035,True)):
             P=np.array([[ (sg*max((x-off)*w,0),y+s+k*(1-(y+.3)/.64)+off,z*L) for z,w,s,k in zip(t,hw,sh,rk)] for x,y in prof]).reshape(-1,3); F=grid_faces(5,n); q.add('hull' if not fl else 'oak',P,F if (sg<0)!=fl else F[:,::-1],crease=30,tint=(1,1,1) if not fl else (.95,.86,.74))
         rail=np.array([(sg*.78*w,.35+s,z*L) for z,w,s in zip(t,hw,sh)]); P,F,U=sweep(rail,rect(.07,.05,.012),up=(0,1,0)); q.add('gold',P,F,U,crease=30)
-    for z in (-1.15,0.1,1.2): w=.70*np.interp(z/L,t,hw); P,F,_=box((0,.16+.02,z),(2*w,.045,.30),.012); q.add('oak',P,F,crease=30,tint=(.95,.88,.78))
-    for k in np.linspace(-.42,.42,6): P,F,_=box((k,-.17,0),(.14,.03,3.0),.008); q.add('oak',P,F,crease=30,tint=jit((.8,.72,.62),.1))
-    for sg in (-1,1): p=np.array([sg*.52,.24,.9]); e=np.array([sg*.30,.40,-1.7]); bar(q,'oak',p,e,.024,7); P,F,_=box((0,0,0),(.15,.025,.6),.01); d=norm(p-e); q.add('oak',P@np.stack([norm(np.cross((0,1,0),d)),np.cross(d,norm(np.cross((0,1,0),d))),d],1).T+p+d*.25,F,crease=30)
+    side=lambda y,z: np.interp(y-.24*np.abs(z/L)**2.2,[-.30,-.27,-.12,.10,.34],[0,.30,.55,.70,.76])*np.interp(z/L,t,hw)                          # half breadth of the hull at a height
+    for z in (-1.15,0.1,1.2): w=side(.25,z)+.012; P,F,_=box((0,.25,z),(2*w,.045,.30),.010); q.add('oak',P,F,crease=30,tint=(.95,.88,.78)); [q.add('oak',*box((sg*(w-.05),.205,z),(.07,.05,.42),.008)[:2],crease=30,tint=(.8,.72,.62)) for sg in (-1,1)]
+    m=9; zz=np.linspace(-2.18,2.18,41); hb=np.array([side(-.03,z) for z in zz])+.015                                                             # bottom boards lie above the waterline and run out to the planking
+    for i in range(m): a0_,c_=-1+2*i/m,-1+2*(i+1)/m-.022; P=np.vstack([np.c_[a0_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz],np.c_[c_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),np.c_[P[:,0],P[:,2]],crease=30,tint=jit((.84,.76,.66),.10))
+    P=np.vstack([np.c_[-hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz],np.c_[hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),crease=30,tint=(.18,.15,.13))
+    for z in (-1.6,-.55,.65,1.65): Q=np.array([(-.02,-.02),(-.10,.12),(-.20,.30)]); [bar(q,'oak',(sg*(side(-.02,z)-.01),-.02,z),(sg*(side(.14,z)-.02),.14,z),.022,5) or bar(q,'oak',(sg*(side(.14,z)-.02),.14,z),(sg*(side(.33,z)-.025),.33,z),.022,5) for sg in (-1,1)]
+    for sg in (-1,1):                                                                                     # oars shipped: they lie on the three seats, blades over the stern boards
+        p=np.array([sg*.17,.302,1.30]); e=np.array([sg*.20,.302,-1.30]); bar(q,'oak',p,e,.026,8,tint=(1.,.95,.84)); P,F,_=box((sg*.165,.302,1.52),(.15,.024,.50),.010); q.add('oak',P,F,crease=30,tint=(1.,.95,.84)); bar(q,'oak',e,e+[0,0,-.16],.019,7,tint=(.7,.6,.5)); w=side(.35,-.35); bar(q,'iron',(sg*w,.38,-.35),(sg*w,.47,-.35),.014,6); P,F,U=sweep([(sg*w,.47+.055+math.sin(a_)*.055,-.35+math.cos(a_)*.055) for a_ in np.linspace(-.5*math.pi+.5,2.5*math.pi-.5-math.pi,9)],ring(.012,5)); q.add('iron',P,F,U)
+    P,F,U=sweep([(math.cos(a_)*.05,.50+math.sin(a_)*.05,-2.20) for a_ in np.linspace(0,TAU,13)[:-1]],ring(.011,5),closed=True); q.add('iron',P,F,U); bar(q,'iron',(0,.40,-2.20),(0,.455,-2.20),.013,5)
     b.merge(q,roty(a),c); return c
 def pier(b,lt,H):
     """timber pier from the south shore, a covered landing stage at its end"""
@@ -157,4 +183,5 @@ def pier(b,lt,H):
     for x in (x0-1.6,x1+1.6):
         for z in (zb-.5,zb-5.2): P,F,U=lathe([(.14,-3.4),(.14,.2),(.125,y+.95),(.15,y+1.0),(.15,y+1.08),(0,y+1.12)],12); b.add('plank',P+[x,0,z],F,U,crease=40,tint=(.8,.78,.74))
         P,F,_=box((x,y-.13,zb-2.8),(.16,.2,5.6),.01); b.add('plank',P,F,crease=30,tint=(.6,.58,.56))
-    boat(b,(x1+2.6,0.02,zb+9.5),.10); P,F,U=sweep(np.array([(x1+.0,y+.35,zb+4.6),(x1+.9,y-.35,zb+5.5),(x1+2.3,.62,zb+7.3)]),ring(.02,5)); b.add('rope',P,F,U,crease=80)
+    boat(b,(x1+2.6,.10,zb+9.5),.10); k=ps[1] if len(ps)>1 else zb+4.6; e=np.array([0,.50,-2.20])@roty(.10).T+[x1+2.6,.10,zb+9.5]; a_=np.array([x1+.15,y+.22,k]); t=np.linspace(0,1,18)[:,None]
+    P,F,U=sweep(a_+(e-a_)*t-np.array([0,.42,0])*4*t*(1-t),ring(.019,6)); b.add('rope',P,F,U,crease=80); [b.add('rope',*(lambda q:(q[0]+[x1+.02,y+.16+.036*j,k],q[1],q[2]))(sweep([(math.cos(u)*.145,0,math.sin(u)*.145) for u in np.linspace(0,TAU,16)[:-1]],ring(.019,6),closed=True)),crease=80) for j in range(4)]

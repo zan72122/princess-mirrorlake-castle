@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { patch } from './mat.js';
 /** Mountains, woods and shore. Shape comes from the mesh, relief below mesh size from object-space normal maps, grain from textures whose scale follows distance. */
 export function landMaterial(tex, land) {
-  const u = { tFarN: { value: land.far_n }, tNearN: { value: land.near_n }, tRockC: { value: tex.rock_c }, tRockN: { value: tex.rock_n }, tGrain: { value: tex.trim_n } };
+  const u = { tFarN: { value: land.far_n }, tNearN: { value: land.near_n }, tRockC: { value: tex.rock_c }, tRockN: { value: tex.rock_n }, tGrain: { value: tex.trim_n }, tShade: { value: land.shade } };
   const m = new THREE.MeshStandardMaterial({ name: 'land', color: 0xffffff, roughness: .95, metalness: 0 });
   return patch(m, { key: 'land', noTint: true, noRidge: true, ridgeFrag: true, fragAir: true, uniforms: u,
-    fragPars: /* glsl */`uniform sampler2D tFarN,tNearN,tRockC,tRockN,tGrain; vec3 gN=vec3(0.,1.,0.); float gSky=1.,gRo=.95;
+    fragPars: /* glsl */`uniform sampler2D tFarN,tNearN,tRockC,tRockN,tGrain,tShade; vec3 gN=vec3(0.,1.,0.); float gSky=1.,gRo=.95;
 vec2 gx(vec2 p){ return p; }
 void grain(vec2 p,float sc,float k,out vec3 c,out vec2 n){ vec2 a=p/sc, b=p/(sc*2.); c=mix(texture2D(tRockC,a).rgb,texture2D(tRockC,b).rgb,k); n=mix(texture2D(tRockN,a).xy,texture2D(tRockN,b).xy,k)*2.-1.; }`,
     color: /* glsl */`
@@ -20,7 +20,7 @@ void grain(vec2 p,float sc,float k,out vec3 c,out vec2 n){ vec2 a=p/sc, b=p/(sc*
   float fo=mp.b, cn=fbm2(xz*.10); vec3 wood=mix(vec3(.020,.034,.021),vec3(.045,.058,.026),smoothstep(.42,.75,fbm2(xz*.012)))*(.55+.95*cn); float fw=smoothstep(.12,.55,fo); c=mix(c,wood,fw*mix(.80,.96,smoothstep(1500.,4200.,D)));
   float gully=clamp((.86-mp.g)*2.2,-.25,.75); float ny=N.y+.35*(Nd.y-N.y)+.10*gully+.10*(f2-.5)+.05*(lum-1.); float sn=smoothstep(1000.,1620.,y+520.*(f1-.45)+260.*gully+140.*(f2-.5)); sn*=smoothstep(mix(.62,.40,smoothstep(1100.,2300.,y)),mix(.74,.56,smoothstep(1100.,2300.,y)),ny); sn*=1.-fw; c=mix(c,vec3(.80,.835,.90)*(.93+.07*lum),sn); Nd=normalize(mix(Nd,N,sn*.72));
   float sh=1.-smoothstep(.25,1.9,y+.9*(f2-.5)); vec3 peb=mix(vec3(.20,.175,.150),vec3(.30,.26,.215),f2)*(.45+.7*lum); c=mix(c,peb,sh*(1.-steep*.5)*smoothstep(-6.,.2,y)); float wt=1.-smoothstep(.03,.30+.25*f2,y); c*=mix(1.,.46,wt); if(y<0.) c=mix(c,vec3(.075,.085,.060)*(.5+.8*lum),smoothstep(0.,-3.,y));
-  gN=Nd; gRo=mix(mix(.96,.62,sn),.28,wt*.8); gSky=mp.g*mp.g*mix(1.,.62+.38*cn,fw); gAO=gSky; gCav=mix(1.,.55+.45*clamp(lum,0.,1.3),.6*(1.-sn)); diffuseColor.rgb=c; gSunV=ridgeSun(vWP+vec3(0.,1.,0.))*smoothstep(260.,820.,length(xz-vec2(285.,-4700.)))*mix(1.,.45+.75*cn,fw); }`,
+  gN=Nd; gRo=mix(mix(.96,.62,sn),.28,wt*.8); gSky=mp.g*mp.g*mix(1.,.62+.38*cn,fw); gAO=gSky; gCav=mix(1.,.55+.45*clamp(lum,0.,1.3),.6*(1.-sn)); diffuseColor.rgb=c; gSunV=ridgeSun(vWP+vec3(0.,1.,0.))*smoothstep(260.,820.,length(xz-vec2(285.,-4700.)))*mix(1.,.45+.75*cn,fw); { vec2 e=abs(xz); if(max(e.x,e.y)<1490.) gSunV*=mix(1.,texture2D(tShade,(xz+1500.)/3000.).r,smoothstep(.02,.12,uSunTan)); } }`,
     rough: 'roughnessFactor=gRo;',
     normalBegin: 'vec3 normal=normalize((viewMatrix*vec4(gN,0.)).xyz); vec3 nonPerturbedNormal=normal; float faceDirection=1.;',
     ambient: 'am+=uSunColF*3.14159*vec3(.075,.062,.050)*gSunV*(1.-gN.y*.6)*gSky;',

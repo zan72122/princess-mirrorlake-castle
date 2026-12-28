@@ -28,6 +28,10 @@ def build(b,castle=True,seed=8):
         if k%4==0: cn.append((x,y-.2,z,r.uniform(3.5,7.5)))
         if k>=92: break
     for (x,z,h) in ((24.5,4.5,8.5),(28.,2.8,10.5),(32.5,3.6,7.),(27.,8.6,5.5),(35.,6.,5.),(-24.,1.,8.),(-22.5,-3.,6.5),(3.,-15.,7.),(9.,-19.,9.),(-12.,-18.,8.)): cn.append((x,max(top(x,z),0)-.2 if z>-1 or x<-20 else 8.1,z,h))
+    from scipy.spatial import cKDTree
+    st=np.vstack([p[0].reshape(-1,3) for n_ in ('ashlar','trim') for p in b.parts[n_]]+[p[0].mean(1) for n_ in ('ashlar','trim') for p in b.parts[n_]]); kd=cKDTree(st)
+    def clear(x,y,z,h): return min(kd.query([[x,y+h*f,z] for f in (.1,.3,.5,.7)])[0])>min(2.3,1.2+h*.12) and not (abs(z+16)<5.5 and x>36)          # room for the boughs, and never in the road
+    cn=[c for c in cn if clear(*c)]
     for i,(x,y,z,h) in enumerate(cn[:26]): b.merge(conifer(h,200+i,tiers=13,near=1),roty(r.random()*TAU),(x,y,z))
     pier(b,lt,H)
     lan=[]
@@ -56,6 +60,8 @@ def protos():
     for l in range(3):
         for i in range([3,3,2][l]): o[f's{l}{i}']=spruce(14.,60+i+l*10,l)
         for i in range([2,2,1][l]): o[f'c{l}{i}']=crown(12.,80+i+l*10,l)
+    for l in range(2):
+        for i in range(2): o[f'bush{l}{i}']=bush(120+i,l); o[f'tuft{l}{i}']=tuft(140+i,l); o[f'stone{l}{i}']=stone(160+i,l)
     return {k:finish(v) for k,v in o.items()}
 if __name__=='__main__' and len(sys.argv)>2 and sys.argv[1]=='raw':
     import pickle,time; t=time.time(); b=Builder(); info=build(b); raw=dict(static=finish(b),protos=protos(),info=info); pickle.dump(raw,open(sys.argv[2]+'/raw.pkl','wb')); print('verts',sum(len(x['P']) for x in raw['static'].values()),'tris',sum(len(x['F']) for x in raw['static'].values()),round(time.time()-t,1)); print({k:sum(len(x['F']) for x in v.values()) for k,v in raw['protos'].items()})

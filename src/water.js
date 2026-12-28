@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ENV } from './light.js';
-import { NOISE, SKY, AIR, SHL } from './air.js';
-import { FOGQ } from './mat.js';
+import { NOISE, SKY, AIR, SHL, RIDGE } from './air.js';
+import { FOGQ, WATER } from './mat.js';
 export const NR = 20;
 /** The lake: a second camera below the surface draws the real scene, ripples bend and stretch what it saw */
 export class Lake {
@@ -10,7 +10,7 @@ export class Lake {
     this.u = { ...ENV, tRef: { value: null }, uRefM: { value: this.M }, tBed: { value: depthTex }, uRing: { value: this.rings }, uRingP: { value: this.ringP }, uFov: { value: new THREE.Vector3() }, uRes: { value: new THREE.Vector2() }, uGlow: { value: 1 } };
     this.mat = new THREE.ShaderMaterial({ name: 'water', uniforms: this.u, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: true,
       vertexShader: 'varying vec3 vWP; void main(){ vWP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.); }',
-      fragmentShader: /* glsl */`varying vec3 vWP; uniform sampler2D tRef,tBed; uniform mat4 uRefM; uniform vec4 uRing[${NR}],uRingP[${NR}]; uniform vec3 uFov,uSunCol; uniform vec2 uRes; uniform float uTime,uGlow; ${NOISE}${SKY}${SHL}${AIR(...FOGQ.frag)}
+      fragmentShader: /* glsl */`varying vec3 vWP; uniform sampler2D tRef,tBed; uniform mat4 uRefM; uniform vec4 uRing[${NR}],uRingP[${NR}]; uniform vec3 uFov,uSunCol; uniform vec2 uRes; uniform float uTime,uGlow; ${NOISE}${SKY}${SHL}${AIR(...FOGQ.frag)}${RIDGE}${WATER}
 vec3 noised(vec2 x){ vec2 i=floor(x),f=fract(x),u=f*f*f*(f*(f*6.-15.)+10.),du=30.*f*f*(f*(f-2.)+1.); float a=h21(i),b=h21(i+vec2(1,0)),c=h21(i+vec2(0,1)),d=h21(i+vec2(1,1)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y,du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx)); }
 void main(){
   vec3 P=vWP, Vv=cameraPosition-P; float D=length(Vv); vec3 V=Vv/D; vec2 x=P.xz; float t=uTime;
@@ -25,10 +25,14 @@ void main(){
   vec3 rf=vec3(0.); float ws=0.; float lod=log2(max(1.,sv*uRes.y*.42)); for(int i=0;i<5;i++){ float o=(float(i)-2.)*.5; float k=exp(-o*o*1.6); vec2 c=uv+du+vec2(0.,-(o+.35*ruf)*sv); c=clamp(c,vec2(.001),vec2(.999)); vec3 z=textureLod(tRef,c,lod).rgb; k/=1.+.06*max(z.r,max(z.g,z.b)); rf+=z*k; ws+=k; } rf/=ws;
   float cs=clamp(nv+abs(al)*.35+s*.9,0.,1.), F=.02+.98*pow(1.-cs,5.); F=max(F,.50+.40*F); F=mix(F,F*.90,ruf);
   vec2 qx=abs(x); float dep=16., dh=16.; if(max(qx.x,qx.y)<1499.){ float b=textureLod(tBed,(x+1500.)/3000.,0.).r; dep=b*b*16.; vec2 dir=-V.xz/max(V.y,.05); float gp=dep; for(int i=1;i<=8;i++){ float rd=float(i)*.55; b=textureLod(tBed,(x+dir*rd+1500.)/3000.,0.).r; float gn=b*b*16.-rd; if(gn<=0.){ dh=rd-.55+.55*gp/max(gp-gn,1e-3); break; } gp=gn; } } float sl2=dep*(1.+.7/max(.25,V.y)); vec3 T,I; aerial(cameraPosition,P,T,I); vec3 am=skyLight(vec3(0.,1.,0.))/3.14159;
-  vec3 deep=vec3(.011,.044,.070)*am*2.0+vec3(.014,.032,.034)*uSunCol*.14, shal=vec3(.055,.105,.090)*am*1.3; vec3 body=mix(shal,deep,1.-exp(-dep*.35)); float bt=exp(-sl2*.42)*(1.-smoothstep(1.4,3.6,dh))*(1.-smoothstep(1300.,1499.,max(qx.x,qx.y)));
+  vec3 body=lakeBody(dep,am,uSunCol); float bt=exp(-sl2*.42)*(1.-smoothstep(1.4,3.6,dh))*(1.-smoothstep(1300.,1499.,max(qx.x,qx.y))); bt=mix(bt,1.,lakeNear(D));                                          // close by, everything under water already carries its own depth
   vec3 col=F*rf*mix(vec3(1.),vec3(.965,.985,1.0),.6)+(1.-F)*(1.-bt)*(body*T+I); float edge=1.-smoothstep(.0,.05,dep); float alpha=1.-(1.-F)*bt; col+=vec3(1.,.62,.24)*crest*uGlow*T; col*=1.-edge*.35;
+  { vec3 S=uSun, H=normalize(V+S); vec2 dl=-H.xz/max(H.y,.02)-g; float s2=rough*rough*2.+.00036+.0012*ruf, nl=max(S.y,.02); float Dn=exp(-dot(dl,dl)/(2.*s2))/(6.2832*s2); float Fs=.02+.98*pow(1.-max(0.,dot(V,H)),5.);          // the sun does not lie on the water as a disc: each ripple hands on a piece of it
+    float gl=Dn*Fs/(4.*max(nv,nl)*max(nl,.05)); col+=min(uSunCol*gl*nl*3.14159*ridgeSun(P+vec3(0.,1.,0.)),vec3(14.))*T; }
   gl_FragColor=vec4(min(col,vec3(40.)),alpha); }` });
     this.mesh = new THREE.Mesh(geo, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.userData.water = true;
+    this.bed = new THREE.Mesh(new THREE.CircleGeometry(150, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ name: 'deep', uniforms: this.u, vertexShader: 'varying vec3 vWP; void main(){ vWP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vWP,1.); }',
+      fragmentShader: `varying vec3 vWP; uniform vec3 uSunCol; ${NOISE}${SKY}${SHL}${WATER} void main(){ gl_FragColor=vec4(lakeBody(9.,skyLight(vec3(0.,1.,0.))/3.14159,uSunCol),1.); }` })); this.bed.position.y = -6.5; this.bed.frustumCulled = false; this.bed.userData.noDepth = true; this.bed.name = 'deep';
   }
   /** speed m/s, width of the wave packet m, life s, glow */
   ring(x, z, amp, speed = 1.7, width = .55, life = 2.6, glow = 0, t = ENV.uTime.value) { const i = this.ri = (this.ri + 1) % NR; this.rings[i].set(x, z, t, amp); this.ringP[i].set(speed, width, life, glow); }
@@ -38,6 +42,6 @@ void main(){
     const c = this.cam, p = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), f = new THREE.Vector3(0, 0, -1).transformDirection(cam.matrixWorld), up = new THREE.Vector3(0, 1, 0).transformDirection(cam.matrixWorld); if (p.y < .02) return;
     c.position.set(p.x, -p.y, p.z); c.up.set(up.x, -up.y, up.z); c.lookAt(p.x + f.x, -p.y - f.y, p.z + f.z); c.near = cam.near; c.far = cam.far; c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrixInverse.copy(cam.projectionMatrixInverse); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     this.M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); this.u.uFov.value.set(2 / cam.projectionMatrix.elements[0], 2 / cam.projectionMatrix.elements[5], 0);
-    const t = r.getRenderTarget(); this.mesh.visible = false; ENV.uMirror.value = 1; r.setRenderTarget(this.rt); r.clear(); r.render(scene, c); r.setRenderTarget(t); ENV.uMirror.value = 0; this.mesh.visible = true;
+    const t = r.getRenderTarget(); this.mesh.visible = false; this.bed.visible = false; this.bed.position.x = p.x; this.bed.position.z = p.z; ENV.uMirror.value = 1; r.setRenderTarget(this.rt); r.clear(); r.render(scene, c); r.setRenderTarget(t); ENV.uMirror.value = 0; this.mesh.visible = this.bed.visible = true;
   }
 }

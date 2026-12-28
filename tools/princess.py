@@ -246,12 +246,17 @@ def petals(b,tier,n,L,aw,off,phase,edge='gold',v0=0.,skip=()):
         E=np.vstack([P[:,0],P[::-1,-1][1:]]); ew=np.r_[(v0+v*l),(v0+v*l)[::-1][1:]]; rod_w(b,edge,E,.0019,6,ew)
 def rod_w(b,mat,pts,r,n,w):
     pts=np.asarray(pts,float); d=np.r_[1,np.linalg.norm(np.diff(pts,axis=0),axis=1)]>1e-5; pts=pts[d]; P,F,U=sweep(pts,ring(r,n),caps=False); b.add(mat,P,F,U,crease=60,w=np.repeat(np.asarray(w)[d],n+1))
+def gown_layers(b):
+    """every layer of cloth at one height sways by the same amount, so an under layer can never be dragged through the one above it"""
+    for m,L in b.parts.items():
+        for i,(C,U,T,Ww,cr,te) in enumerate(L):
+            if m in ('dress','chemise','gold') and Ww.max()>0: L[i]=(C,U,T,np.clip((WY-C[...,1])/(WY-.014),0,1),cr,te)
 def gown(b):
     n=288; m=80; th=np.linspace(0,TAU,n+1); v=np.linspace(0,1,m)**.92; T,Vv=np.meshgrid(th,v); P=skirt(T,Vv); UV=np.stack([T/TAU,Vv*.42],-1); F=grid_faces(m,n+1)[:, ::-1]; b.add('dress',P.reshape(-1,3),F,UV.reshape(-1,2),crease=180,w=Vv.reshape(-1))
     Pi=skirt(T,Vv,-.006); b.add('dress',Pi.reshape(-1,3)[(m-12)*(n+1):],grid_faces(12,n+1),np.tile([.5,.02],((12)*(n+1),1)),crease=180,w=np.repeat(v[m-12:],n+1),tint=(.55,.5,.6))
-    t2=np.linspace(0,TAU,433); rows=[skirt(t2,np.full_like(t2,vv),-.012+am*np.sin(t2*54+k*.4)) for k,(vv,am) in enumerate(((.90,0),(.955,.008),(1.0,.018)))]; b.add('chemise',np.concatenate(rows),grid_faces(3,433)[:, ::-1],crease=80,w=.95)
+    t2=np.linspace(0,TAU,433); rows=[skirt(t2,np.full_like(t2,vv),-.012+am*np.sin(t2*54+k*.2)) for k,(vv,am) in enumerate(((.86,0),(.90,.002),(.93,.005),(.955,.009),(.98,.013),(1.0,.017)))]; rows+=[rows[-1]*[1.004,1,1.004]-[0,.035,0],rows[-1]*[1.004,1,1.004]-[0,.085,0]]; b.add('chemise',np.concatenate(rows),grid_faces(8,433)[:, ::-1],crease=80,w=1.)          # the hem hangs into the water
     # two whorls of lily petals, opening at the front
-    petals(b,1,8,.90,.52,.010,TAU/16); petals(b,0,8,.66,.47,.026,0.); petals(b,2,9,.34,.40,.040,TAU/18)
+    petals(b,1,8,.90,.52,.010,TAU/16); petals(b,0,8,.66,.47,.026,0.); petals(b,2,9,.34,.40,.040,TAU/18); gown_layers(b)
     neck=lambda t: 1.200+.026*np.exp(-((np.abs(np.sin(t))-.40)/.20)**2)*(np.cos(t)>0)+.012*np.abs(np.sin(t))**3+.004*(np.cos(t)<0)-.016*np.exp(-(np.sin(t)/.13)**2)*(np.cos(t)>0)
     t=np.linspace(0,TAU,145); vv=np.linspace(0,1,34); TT,VV=np.meshgrid(t,vv); ytop=neck(TT); yy=.990+(ytop-.990)*VV; X,Z=torso_r(TT,yy); X=X*1.045+np.sign(X)*.002; Z=(Z+.018)*1.05-.018; Pb=np.stack([X,yy,Z],-1); b.add('dress',Pb.reshape(-1,3),grid_faces(34,145),np.stack([TT/TAU,.88+(1-VV)*.11],-1).reshape(-1,2),crease=180,w=0,tint=(1,1,1)); top=Pb[-1]
     inn=top*[.955,1,.95]-[0,.012,0]; b.add('dress',np.vstack([top,inn]),grid_faces(2,145),np.tile([.5,.02],(290,1)),crease=180); rod(b,'silver',top[:-1]+[0,.001,0],.0022,7,closed=True)
