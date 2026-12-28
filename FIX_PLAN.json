@@ -1,0 +1,208 @@
+[
+ {
+  "id": "FX01",
+  "sev": "S1",
+  "from": "目視H1",
+  "issue": "手前の湖面に湖底メッシュの切れ目が横一線の段差として見える",
+  "cause": "視線が水面を抜けて進む先の深さではなく、水面の真下の深さで底の見え方を決めていた。浅瀬の下で視線が深さ9mの切れ目に届く",
+  "change": "視線が底に当たる深さを湖底地図で追い、その深さで底を消す",
+  "targets": [
+   [
+    "hero",
+    "lakebed_line_right",
+    "streak_energy",
+    "down",
+    0.3
+   ],
+   [
+    "hero",
+    "lakebed_line",
+    "streak_energy",
+    "down",
+    0.15
+   ],
+   [
+    "hero",
+    "lakebed_arc",
+    "streak_energy",
+    "down",
+    0.15
+   ]
+  ]
+ },
+ {
+  "id": "FX02",
+  "sev": "S1",
+  "from": "目視H2",
+  "issue": "水平線近くの湖面に細い横筋が何本も走る",
+  "cause": "遠くの『風のさざ波』の斑が、浅い角度で潰れて線になっている。湖面の霧が濃く厚いことも重なる",
+  "change": "浅い角度ではさざ波の斑を消し、湖面の霧を薄く低くする",
+  "targets": [
+   [
+    "hero",
+    "mist_line_left",
+    "streak_energy",
+    "down",
+    1.5
+   ],
+   [
+    "hero",
+    "mist_line_right",
+    "streak_energy",
+    "down",
+    0.8
+   ]
+  ]
+ },
+ {
+  "id": "FX03",
+  "sev": "S1",
+  "from": "目視H3",
+  "issue": "湖の中ほどの映り込みが灰ベージュで、本物の樹林より大幅に明るい",
+  "cause": "湖面の霧の層を映り込みの光が往復2回通り、霧の色で塗りつぶされている",
+  "change": "湖面の霧の濃さと厚みを下げ、霧は対岸の水際だけに残す",
+  "targets": [
+   [
+    "hero",
+    "forest_left_mirror",
+    "mean_brightness",
+    "down",
+    25
+   ],
+   [
+    "hero",
+    "forest_right_mirror",
+    "mean_brightness",
+    "down",
+    25
+   ],
+   [
+    "pair",
+    "hero:castle_body",
+    "light_ratio",
+    "to:0.9",
+    0.3
+   ]
+  ]
+ },
+ {
+  "id": "FX04",
+  "sev": "S2",
+  "from": "目視H4",
+  "issue": "最も遠い雪山が桃白で、霧や雲と近い色。遠いほど青くなっていない",
+  "cause": "遠景の大気の色が暖かい地平の色に寄りすぎ、距離で青くならない",
+  "change": "距離による散乱光を青に寄せ、朝日の暖色は山頂の雪に絞る",
+  "targets": [
+   [
+    "bands",
+    "far",
+    "b",
+    "down",
+    5
+   ],
+   [
+    "lab:hero",
+    "far_peak",
+    "b",
+    "down",
+    5
+   ]
+  ]
+ },
+ {
+  "id": "FX05",
+  "sev": "S1",
+  "from": "目視G1/G2",
+  "issue": "俯瞰で湖面が一様な濃紺になり、鏡にも水にも見えない。城の映り込みもほとんど見えない",
+  "cause": "見下ろす角度では反射率が2%まで落ち、水の色も暗い単色だった",
+  "change": "鏡の湖として反射率の下限を上げ、水の色に深さと空の明るさの差を入れる",
+  "targets": [
+   [
+    "high",
+    "open_water_left",
+    "mean_brightness",
+    "up",
+    15
+   ],
+   [
+    "lab:high",
+    "castle_foot_water",
+    "std",
+    "up",
+    3
+   ],
+   [
+    "pair",
+    "quarter:facade",
+    "light_ratio",
+    "to:0.9",
+    0.15
+   ]
+  ]
+ },
+ {
+  "id": "FX06",
+  "sev": "S2",
+  "from": "目視H6",
+  "issue": "右の丘の岩肌に等高線のような横の割れ線が規則的に並ぶ",
+  "cause": "岩の質感を高さ方向に投影し、横長に引き伸ばされた割れ目が大きな縮尺で出ている",
+  "change": "遠い岩肌では割れ目を弱め、向きをばらす",
+  "targets": [
+   [
+    "hero",
+    "hill_scree",
+    "edge_density",
+    "down",
+    0.04
+   ],
+   [
+    "lab:quarter",
+    "hill",
+    "std",
+    "down",
+    3
+   ]
+  ]
+ },
+ {
+  "id": "FX07",
+  "sev": "S2",
+  "from": "目視H5",
+  "issue": "雲の縁がぼけた染みのようで、量感がない",
+  "cause": "雲の画像の解像度が空の広さに対して足りず、陰影も浅い",
+  "change": "雲を高い解像度で作り直し、厚みの陰影と細かい縁を入れる",
+  "targets": [
+   [
+    "lab:hero",
+    "cloud_main",
+    "std",
+    "up",
+    2
+   ],
+   [
+    "low",
+    "cloud",
+    "lap_var",
+    "up",
+    3
+   ]
+  ]
+ },
+ {
+  "id": "FX08",
+  "sev": "S2",
+  "from": "目視H8",
+  "issue": "城の右奥に、霧から三角の白い塊と黒い染みが浮く",
+  "cause": "調査中（霧の層と山の交差）",
+  "change": "霧の層の上端をなだらかにし、中途半端に頭を出す山を隠すか形を出す",
+  "targets": [
+   [
+    "lab:hero",
+    "odd_pyramid",
+    "std",
+    "down",
+    3
+   ]
+  ]
+ }
+]
