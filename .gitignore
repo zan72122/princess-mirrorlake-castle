@@ -1,0 +1,5 @@
+node_modules/
+*.log
+__pycache__/
+public/assets/world.bin
+public/assets/world.raw.json
