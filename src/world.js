@@ -27,7 +27,7 @@ export async function loadWorld(renderer, base, q, progress = () => {}) {
   sky.frustumCulled = false; sky.renderOrder = -10; sky.userData.noDepth = true; scene.add(sky);
   // environment for reflections off gold, glass and wet stone
   const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), em = sky.clone(); em.material = sky.material.clone(); for (const k in ENV) em.material.uniforms[k] = ENV[k]; em.material.uniforms.uEnv = { value: 1 }; es.add(em); let envRT = null;
-  const her = new Princess(meta, princess, tex); scene.add(her.g);
+  const her = new Princess(meta, princess, tex); scene.add(her.g); lake.her = her.g.position;
   scene.add(makeBirds([meta.great[0], 62, meta.great[2]]));
   const W = { scene, her, depthImage: land.depth.image, still, lake, forest, M, meta, princess, tex, protos, dawnV: -1, shadow: true };
   W.setDawn = (t, env = true) => { setDawn(t); sun.color.setRGB(ENV.uSunCol.value.x, ENV.uSunCol.value.y, ENV.uSunCol.value.z); near.color.copy(sun.color); if (env) { const o = envRT; envRT = pm.fromScene(es, 0, .1, 100, { size: 256 }); scene.environment = envRT.texture; o?.dispose(); } W.dawnV = t; };
