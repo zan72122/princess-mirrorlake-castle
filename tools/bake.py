@@ -21,7 +21,7 @@ def job(a):
         v=p-o; ds=np.linalg.norm(v,axis=1); c=(v*n).sum(1)/ds; ix=np.flatnonzero((c>0)&(ds<13.*math.sqrt(max(k,.5))))
         if len(ix): f=occl(o[ix],v[ix]/ds[ix,None],ds[ix]-.42)*c[ix]/np.maximum(ds[ix]**2,.12)*k; e[ix]+=f; q[ix]+=f*od
     # light thrown out of the windows onto sills, reveals, balconies and roofs
-    rm=np.where(hit&~back,G['room'][np.maximum(t,0)],0.).reshape(m,NR); ro=np.where(hit,G['ord'][np.maximum(t,0)],0.).reshape(m,NR); ew=rm.sum(1)/wn*1.5; e2=e+ew; q=(q+(rm*ro).sum(1)/wn*1.5)/np.maximum(e2,1e-5); return bn,ao,E1,sv,e2,q
+    rm=np.where(hit&~back,G['room'][np.maximum(t,0)],0.).reshape(m,NR); ro=np.where(hit,G['ord'][np.maximum(t,0)],0.).reshape(m,NR); ew=rm.sum(1)/wn*1.5; e2=e+ew; q=(q+(rm*ro).sum(1)/wn*1.5)/np.maximum(e2,1e-5); return bn,ao,E1,sv,e2,q,((t>=0)&(tf<.22)).reshape(m,NR).mean(1)
 def main():
     W=sys.argv[1]; NR=int(sys.argv[2]) if len(sys.argv)>2 else 64; t0=time.time(); raw=pickle.load(open(f'{W}/raw.pkl','rb')); st=raw['static']; Ps=[];Ns=[];Fs=[];A=[];R=[];Od=[];Lf=[];S=[];o=0
     for m,x in st.items():
@@ -31,10 +31,17 @@ def main():
     c=C.mean(1)+FN*.02; k=np.clip(FN@SUN,0,1); lit=occl(c,np.broadcast_to(SUN,c.shape),np.full(len(c),1e4))*k; alb=np.concatenate(A); G['E0']=lit*alb; print('verts',len(P),'tris',len(F),'lights',len(G['L']),round(time.time()-t0,1),flush=True)
     J=[(i,min(i+5000,len(P)),NR) for i in range(0,len(P),5000)]
     with mp.get_context('fork').Pool(4) as p: Z=p.map(job,J,chunksize=2)
-    bn,ao,E1,sv,e,q=[np.concatenate([z[i] for z in Z]) for i in range(6)]; print('gather',round(time.time()-t0,1),flush=True)
+    bn,ao,E1,sv,e,q,near=[np.concatenate([z[i] for z in Z]) for i in range(7)]; print('gather',round(time.time()-t0,1),flush=True)
     G['E0']=np.clip(E1,0,1)[F].mean(1)*alb+lit*alb
     with mp.get_context('fork').Pool(4) as p: Z=p.map(job,[(a,b_,max(16,NR//3)) for a,b_,_ in J],chunksize=2)
     E2=np.concatenate([z[2] for z in Z]); out={}
+    # a wall vertex that ends up inside a sill or a string course sees nothing and would drag a black wedge across the face: it takes the light of its open neighbours on the same plane
+    from scipy.spatial import cKDTree; wall=np.zeros(len(P),bool)
+    for m,o,n in S: wall[o:o+n]=m in ('ashlar','trim','plaster','paving','marble')
+    bad=((near>.62)|(ao<.012))&wall; good=np.flatnonzero(~bad); T=cKDTree(P[good]); ib=np.flatnonzero(bad); dd,jj=T.query(P[ib],k=24,distance_upper_bound=2.2); ok=np.isfinite(dd); jj=np.where(ok,jj,0); g=good[jj]; w=ok*np.maximum(0,(N[g]*N[ib][:,None]).sum(-1)-.55)/(dd.clip(.05,9)**2); ws=w.sum(1); f=ws>1e-6; w=w[f]/ws[f,None]; g=g[f]; ib=ib[f]
+    print('buried',int(bad.sum()),'filled',len(ib),flush=True); k=.66
+    for a in (ao,E2,e,q,sv): a[ib]=(a[g]*w).sum(1)*(k if a is not q else 1)
+    b=(bn[g]*w[...,None]).sum(1); bn[ib]=b/(np.linalg.norm(b,axis=1,keepdims=True)+1e-9)
     for m,o,n in S:
         a=slice(o,o+n); b0=np.zeros((n,4),np.uint8); b0[:,:3]=np.round(bn[a]*127.5+127.5); b0[:,3]=np.round(np.clip(ao[a],0,1)*255); b1=np.stack([np.sqrt(np.clip(E2[a],0,1)),np.sqrt(np.clip(e[a]/4.,0,1)),np.clip(q[a],0,1),sv[a]],1); out[m]=dict(bk0=b0,bk1=np.round(b1*255).astype(np.uint8))
     for m in st:

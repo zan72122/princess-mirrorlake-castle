@@ -47,7 +47,7 @@ export function patch(mat, o = {}) {
     let v = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP(o) + (o.vertPars || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vert || '')).replace('#include <project_vertex>', '#include <project_vertex>\n' + VM(o));
     if (o.vertNormal) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + o.vertNormal); s.vertexShader = v.replace('#include <normal_vertex>', '#include <normal_vertex>\nvNormal+=vec3(1.7e-5,2.3e-5,1.1e-5);');
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FP(o) + (o.fragPars || '')).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uMirror>.5&&vWP.y<-.02) discard;');
-    f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.noTint ? '' : 'diffuseColor.rgb*=vTint.rgb;') + (o.baked ? 'gAO=vBN.w; gBent=vBN.xyz;' : '') + 'gSunV=vSunV;\n' + (o.color || ''));
+    f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (o.noTint ? '' : 'diffuseColor.rgb*=vTint.rgb;') + (o.baked ? 'gAO=mix(.17*smoothstep(0.,.10,vBN.w)+.05,1.,pow(max(vBN.w,1e-4),.90)); gBent=vBN.xyz;' : '') + 'gSunV=vSunV;\n' + (o.color || ''));
     f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (o.orm ? 'gCav=texelRoughness.r;' : '') + (o.rough || ''));
     if (o.normalBegin) f = f.replace('#include <normal_fragment_begin>', o.normalBegin);
     else f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(2e-5,1e-5,3e-5));');
@@ -78,7 +78,7 @@ ${o.light || ''}`);
 export const WATER = /* glsl */`
 vec3 lakeBody(float dep,vec3 am,vec3 sun){ vec3 deep=vec3(.011,.044,.070)*am*2.0+vec3(.014,.032,.034)*sun*.14, shal=vec3(.055,.105,.090)*am*1.3; return mix(shal,deep,1.-exp(-dep*.35)); }
 float lakeNear(float D){ return smoothstep(95.,45.,D); }`;
-const WET = /* glsl */`if(vWP.y<0.&&cameraPosition.y>0.&&uMirror<.5){ vec3 vv=cameraPosition-vWP; float D=length(vv), dp=-vWP.y, L=dp*(1.+.7/max(.25,vv.y/D)); vec3 a=exp(-L*vec3(.62,.42,.40)); gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(lakeBody(dp,skyLight(vec3(0.,1.,0.))/3.14159,uSunColF),gl_FragColor.rgb*vec3(.86,.96,.94),a),lakeNear(D)); }`;
+const WET = /* glsl */`if(vWP.y<0.&&cameraPosition.y>0.&&uMirror<.5){ vec3 vv=cameraPosition-vWP; float dp=-vWP.y, Ds=length(vv)*cameraPosition.y/(cameraPosition.y+dp), L=dp*(1.+.7/max(.25,vv.y/length(vv))); vec3 a=exp(-L*vec3(.62,.42,.40)); gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(lakeBody(dp,skyLight(vec3(0.,1.,0.))/3.14159,uSunColF),gl_FragColor.rgb*vec3(.86,.96,.94),a),lakeNear(Ds)); }`;
 const GRIME = /* glsl */`
 { float big=fbm3(vWP*vec3(.35,.22,.35)), vast=fbm3(vWP*vec3(.10,.065,.10)+5.), str=n3(vec3(vWP.x*5.,vWP.y*.35,vWP.z*5.))*.6+n3(vec3(vWP.x*11.,vWP.y*.5,vWP.z*11.))*.4;
   float wall=1.-abs(vWN.y), occ=smoothstep(.70,.10,gAO), streak=smoothstep(.50,.84,str)*wall*smoothstep(.30,.62,big+occ*.40);

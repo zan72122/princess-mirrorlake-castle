@@ -143,10 +143,17 @@ def main(W,OUT):
     xn,zn=coords(3072,*NEAR); N0=np.maximum(N,0); hn=np.maximum(horizon(N0,NEAR,AZ),0); hf=samp(hor,xn,zn,FAR); hn=np.maximum(hn,hf); svn=skyview(cv2.resize(N0,(1536,1536),interpolation=cv2.INTER_AREA),NEAR); svf=samp(sv,xn,zn,FAR); _,nyn,_=normals(cv2.GaussianBlur(N0,(0,0),3),NSIZE/3072); fn=forest(N0,nyn,xn,zn); g=N+(fbm(xn/3.2,zn/3.2,3,65)*.35)*(N>0); a,b,c=normals(g.astype(np.float32),NSIZE/3072); save_rgb(np.stack([a,b,c],-1)*.5+.5,f'{OUT}/near_n.webp',84); save_rgb(np.stack([np.clip(hn/.5,0,1),np.minimum(cv2.resize(svn,(3072,3072)),svf),fn],-1),f'{OUT}/near_m.webp',88,1536)
     save_rgb(np.repeat(np.clip(-N/16,0,1)[...,None]**.5,3,-1),f'{OUT}/depth.webp',90,1536); T('near maps')
     fa,fl=fogmaps(H0); np.savez(f'{W}/fog.npz',a=fa,l=fl); from PIL import Image
-    Image.fromarray((np.clip(fa/1.4,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_a.png'); Image.fromarray((np.clip(fl/.5,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_l.png'); T('fog')
+    savefog(fa,fl,OUT); T('fog')
+def savefog(fa,fl,OUT):
+    """light on a sheet of fog is only known where there is fog: carry it from there across the ground that sticks out, and let it spread as light does inside a cloud"""
+    from PIL import Image; fa=np.clip(fa,0,None).astype(np.float32); l=np.clip(fl,0,.5).astype(np.float32); G=lambda a,s: cv2.GaussianBlur(a,(0,0),s); w=fa+1e-5; L=0; Wt=0
+    for sg,k in ((3.,1.),(9.,.03),(30.,.001),(90.,1e-5)): L=L+k*G(l*w,sg); Wt=Wt+k*G(w,sg)
+    fl=L/np.maximum(Wt,1e-12); fa=G(fa,1.)
+    Image.fromarray((np.clip(fa/1.4,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_a.png'); Image.fromarray((np.clip(fl/.5,0,1)*255).astype(np.uint8),'RGBA').save(f'{OUT}/fog_l.png')
 def sv_up(a,n): return cv2.resize(a,(n,n),interpolation=cv2.INTER_LINEAR)
 if __name__=='__main__':
     if sys.argv[1]=='trees': W=sys.argv[2]; t0=time.time(); N=np.load(f'{W}/near.npy'); A,B,C,D=scatter(np.load(f'{W}/sim_4096.npy'),N,np.load(f'{W}/seen.npy'),W); np.savez(f'{W}/trees.npz',A=A,B=B,C=C,D=D); shade(A,N,sys.argv[3]); print('trees',len(A),len(B),len(C),len(D),round(time.time()-t0))
+    elif sys.argv[1]=='fog': d=np.load(f'{sys.argv[2]}/fog.npz'); savefog(d['a'],d['l'],sys.argv[3])
     elif sys.argv[1]=='mesh':
         import pickle; W=sys.argv[2]; t0=time.time(); S=polar_mesh(np.load(f'{W}/sim_4096.npy'),np.load(f'{W}/near.npy'),np.load(f'{W}/seen.npy'),W); print([ (n0,len(f)) for _,f,n0 in S],sum(len(f) for _,f,_ in S),round(time.time()-t0)); pickle.dump(S,open(f'{W}/landmesh.pkl','wb'))
     else: main(sys.argv[1],sys.argv[2])
