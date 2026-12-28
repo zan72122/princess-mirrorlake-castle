@@ -66,8 +66,12 @@ def spruce(h,seed,lod,rad=.20):
 def crown(h,seed,lod):
     """broadleaf tree seen from a distance: trunk and a few lumpy masses of foliage"""
     b=Builder(); r=np.random.default_rng(seed); tn=np.array([.86,.86,.52]); P,F,U=sweep([(0,-.6,0),(h*.02,h*.35,0),(0,h*.7,0)],ring(h*.018,[6,4,3][lod]),scale=[1.2,.9,.3],caps=False); b.add('birch',P,F,U,crease=80)
-    for i in range([6,3,1][lod]):
-        a=r.random()*TAU; q=h*[.16,.13,0][lod]; c=np.array([math.cos(a)*q,h*(.42+.42*(i+.5)/[6,3,1][lod]),math.sin(a)*q]); s=h*[.17,.23,.30][lod]*(1.15-.5*i/6); P,F=icosphere([2,1,1][lod]); k=1+.30*fbm(P*1.9+i*7+seed,2,5)+.16*vnoise(P*5+i,3); V=P*k[:,None]*s*[1,.86 if lod<2 else 1.05,1]+c; T=tn*(.55+.55*np.clip(P[:,1:2]*.5+.5+.3*(k[:,None]-1),0,1)); b.add('foliage',V,F,tint=np.clip(T,0,1),crease=75)
+    # foliage is folded leaf sprays on an egg-shaped crown over a small dark core: a broken outline from every side and light that breaks up over it
+    N=[330,110,22][lod]; w=[.041,.068,.145][lod]*h; core=h*.150; P,F=icosphere(1 if lod<2 else 0); b.add('foliage',P*core*np.array([1,1.55,1])*(.85+.3*vnoise(P*3+seed,5)[:,None])+[0,h*.60,0],F,tint=tuple(tn*.34),crease=60); lob=r.uniform(0,TAU,3); V=[];Q=[];T=[]
+    for i in range(N):
+        y=1-2*(i+.5)/N; a=i*2.399963+r.uniform(-.3,.3); rr=math.sqrt(max(0,1-y*y)); o=np.array([math.cos(a)*rr,y,math.sin(a)*rr]); lump=1+.20*math.sin(a*2+lob[0]+y*3)+.14*math.sin(a*3+lob[1]-y*5)+.10*math.sin(y*9+lob[2]); rad=np.array([.235,.36,.235])*h*lump*r.uniform(.74,1.04); c=o*rad*(1.10-.22*y)+np.array([0,h*.60,0])
+        d=norm(o*.75+r.normal(0,.55,3)+[0,-.18,0]); s_=norm(np.cross(d,(0,1,0))+1e-6); u=norm(np.cross(s_,d)); L=w*r.uniform(.9,1.5); wd=w*r.uniform(.55,.85); k=len(V); V+=[c-d*L,c+s_*wd-u*w*.16,c+u*w*.20,c-s_*wd-u*w*.16,c+d*L*1.05-u*w*.28]; Q+=[(k,k+1,k+2),(k,k+2,k+3),(k+2,k+1,k+4),(k+2,k+4,k+3)]; t=tn*np.array(jit((1,1,1),.17))*(.40+.34*(y*.5+.5)+.34*np.linalg.norm(c-[0,h*.6,0])/(h*.36)); T+=[t*.80,t,t*1.05,t,t*1.18]
+    b.add('foliage',np.array(V),np.array(Q),tint=np.clip(np.array(T),0,1),crease=70)
     return b
 def broadleaf(h,seed,near=1,hue=(.95,.86,.50)):
     """birch in spring leaf: forked limbs and leaf clusters"""

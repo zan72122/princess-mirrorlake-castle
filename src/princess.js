@@ -55,7 +55,7 @@ export function makePrincessMaterials(tex, mats) {
 #endif`;
   M.dress = satin('dress', dt, { orm: true, color: weave, light: thru('.09') }, .30);
   M.sash = satin('sash', { color: new THREE.Color().setRGB(.050, .150, .175), roughness: .42 }, { color: 'diffuseColor.rgb*=.9+.2*n3(vOP*vec3(30.,200.,30.));' }, 0);
-  M.chemise = satin('chemise', { color: new THREE.Color().setRGB(.78, .70, .64), roughness: .8, sheenColor: new THREE.Color(1, .92, .85) }, { color: weave }, .30);
+  M.chemise = satin('chemise', { color: new THREE.Color().setRGB(.30, .46, .52), roughness: .8, sheenColor: new THREE.Color(1, .92, .85) }, { color: weave }, .30);
   M.veil = mk('veil', S, { color: new THREE.Color().setRGB(.50, .62, .86), roughness: .7, transparent: true, side: THREE.DoubleSide, depthWrite: false }, { light: thru('.30'), end: '{ float f=1.-abs(dot(normal,normalize(vViewPosition))); float th=.5+.5*sin(vOP.x*900.)*sin(vOP.y*900.)*step(length(vViewPosition),2.); diffuseColor.a=clamp(.26+.62*f*f+.10*smoothstep(.97,1.,vUvP.y),0.,.92)*mix(.96,1.04,th); }' }, .42);
   const silver = { color: new THREE.Color().setRGB(.80, .82, .88), metalness: 1, roughness: .26, envMapIntensity: 1.25 };
   M.silver = mk('silver', S, silver, {}, .30); M.gold = mk('gold', S, { ...t('gold', [3, 3]), metalness: 1, roughness: .8, color: new THREE.Color(1, .92, .80), envMapIntensity: 1.25 }, { orm: true }, .30);

@@ -24,6 +24,6 @@ export function setDawn(t) {
   KEYS.forEach((k, i) => ENV.uSky.value[i].set(...S[k])); ENV.uFogShade.value.set(...S.fogShade); ENV.uFogSun.value.set(...S.fogSun); ENV.uHaze.value.set(...S.haze);
   // order-2 harmonics of sky above, lake and wooded shore below
   const N = 640, sh = Array.from({ length: 9 }, () => [0, 0, 0]);
-  for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), p = i * 2.399963, d = [Math.cos(p) * r, y, Math.sin(p) * r]; let c = sky([d[0], Math.abs(y), d[2]], S); if (y < 0) c = c.map((x, j) => x * .34 + S.sunCol[j] * up * .020); const B = [.282095, .488603 * d[1], .488603 * d[2], .488603 * d[0], 1.092548 * d[0] * d[1], 1.092548 * d[1] * d[2], .315392 * (3 * d[2] * d[2] - 1), 1.092548 * d[0] * d[2], .546274 * (d[0] * d[0] - d[1] * d[1])]; for (let k = 0; k < 9; k++) for (let j = 0; j < 3; j++) sh[k][j] += c[j] * B[k] * 4 * Math.PI / N; }
+  for (let i = 0; i < N; i++) { const y = 1 - 2 * (i + .5) / N, r = Math.sqrt(1 - y * y), p = i * 2.399963, d = [Math.cos(p) * r, y, Math.sin(p) * r]; let c = sky([d[0], Math.abs(y), d[2]], S); if (y < 0) c = c.map((x, j) => x * .58 + S.sunCol[j] * up * .024); const B = [.282095, .488603 * d[1], .488603 * d[2], .488603 * d[0], 1.092548 * d[0] * d[1], 1.092548 * d[1] * d[2], .315392 * (3 * d[2] * d[2] - 1), 1.092548 * d[0] * d[2], .546274 * (d[0] * d[0] - d[1] * d[1])]; for (let k = 0; k < 9; k++) for (let j = 0; j < 3; j++) sh[k][j] += c[j] * B[k] * 4 * Math.PI / N; }
   sh.forEach((c, k) => ENV.uSH.value[k].set(...c)); return S;
 }

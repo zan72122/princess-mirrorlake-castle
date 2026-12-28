@@ -8,7 +8,7 @@ sm=lambda a,b,x: (lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 v,u=np.meshgrid((np.arange(N)+.5)/N,(np.arange(N)+.5)/N,indexing='ij')
 def ramp(t,ks): K=np.array([okl(*k[1:]) for k in ks]); return np.stack([np.interp(t,[k[0] for k in ks],K[:,i]) for i in range(3)],-1)
 t1=np.clip(v/.42,0,1); t2=np.clip((v-.445)/.41,0,1); t3=np.clip((v-.88)/.11,0,1); e2=np.abs(u-.5)*2                       # e2: 0 on the midrib, 1 at the petal's edge
-under=ramp(t1,[(0,.86,.050,300),(.35,.90,.040,340),(.70,.91,.045,40),(1,.88,.070,70)])
+under=ramp(t1,[(0,.84,.055,310),(.35,.84,.055,295),(.66,.80,.060,262),(.88,.70,.080,228),(1,.58,.085,212)])
 over=ramp(np.clip(t2+.10*(e2-.5),0,1),[(0,.46,.085,222),(.22,.56,.090,248),(.45,.68,.085,290),(.68,.80,.090,350),(.88,.89,.065,45),(1,.93,.060,75)])
 bod=ramp(t3,[(0,.50,.085,205),(.6,.40,.080,215),(1,.36,.075,225)])
 C=np.where((v<.43)[...,None],under,np.where((v<.87)[...,None],over,bod))

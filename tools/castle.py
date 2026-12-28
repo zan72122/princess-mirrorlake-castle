@@ -9,7 +9,7 @@ def hall(b,lt):
     # front: arcade below, two window storeys above
     W=flat_map((PX0,0,PZ1),(1,0,0)); w=PX1-PX0; H=[]; bay=w/7
     for i in range(7):
-        u=bay*(i+.5); o=arch_outline(3.35,5.7,'round',12,u,T0); H.append(o); loop_sweep(b,'trim',W,o,[(0,.02),(0,-.95)],crease=30); loop_sweep(b,'trim',W,o,[(.34,-.02),(.34,.07),(.28,.12),(.14,.12),(.09,.06),(0,.06),(0,0)],crease=30)
+        u=bay*(i+.5); o=arch_outline(3.35,5.7,'round',12,u,T0); H.append(o); voussoirs(b,W,o,.95); loop_sweep(b,'trim',W,o,[(.34,-.02),(.34,.07),(.28,.12),(.14,.12),(.09,.06),(0,.06),(0,0)],crease=30)
         P,F,_=box((0,0,0),(.46,.72,.30),.05); P[:,0]*=1+.25*(P[:,1]>0); b.add('trim',W(P[:,0]+u,P[:,1]+T0+5.78,P[:,2]+.10),F,crease=30)
         H.append(window(b,W,u,10.6,1.35,3.0,G(2,(i*3%7+.5)/7),'round',t=.6,bars=(1,3))); H.append(window(b,W,u,16.3,1.25,3.3,G(3,(i*5%7+.5)/9),'gothic',t=.6,bars=(1,4)))
     wall(b,'ashlar',W,0,w,T0-1.2,PTOP,H,du=1.1,dy=1.1)
@@ -81,10 +81,10 @@ def dormer(b,x,z,y,slope,w,h,order,small=False):
     bar(b,'lead',rd+[0,.08,0],rd+[0,.08,-dr],.07,6); finial(b,rd+[0,.05,-.05],.42)
 def vault(b,lt):
     """loggia: marble floor, groin vault on ribs, back wall with doors, benches, hanging lanterns"""
-    z1,z0=PZ1-.95,PZ1-8.0; w=PX1-PX0; bay=w/7; ys=T0+4.05; H=2.25; n=15; m=17
+    z1,z0=PZ1-.95,PZ1-8.0; w=PX1-PX0; bay=w/7; ys=T0+4.05; H=2.25; n=25; m=25
     P,F,_=box(((PX0+PX1)/2,T0-.12,(z0+PZ1)/2+.25),(w-1.2,.24,PZ1-z0+.7),0); f=np.abs(P[:,1]-T0)<1e-6; xs=np.linspace(PX0+.6,PX1-.6,57); zs=np.linspace(z0,PZ1+.35,14); X,Z=np.meshgrid(xs,zs); b.add('marble',np.c_[X.ravel(),np.full(X.size,T0),Z.ravel()],grid_faces(14,57)[:,::-1],np.c_[(X.ravel()-PX0)/bay,(Z.ravel()-z0)/bay])
     for i in range(7):
-        cx=PX0+bay*(i+.5); u=np.linspace(-1,1,n); v=np.linspace(-1,1,m); U,V_=np.meshgrid(u,v); y=ys+np.maximum(H*np.sqrt(np.clip(1-U**2,0,1)),H*np.sqrt(np.clip(1-V_**2,0,1))*.98); P=np.stack([cx+U*bay/2,y,(z0+z1)/2+V_*(z1-z0)/2],-1).reshape(-1,3); b.add('plaster',P,grid_faces(m,n),np.c_[P[:,0],P[:,2]],crease=30)
+        cx=PX0+bay*(i+.5); u=np.sin(np.linspace(-1,1,n)*math.pi/2); v=np.sin(np.linspace(-1,1,m)*math.pi/2); U,V_=np.meshgrid(u,v); y=ys+H*np.sqrt(np.clip(1-np.minimum(np.abs(U),np.abs(V_))**2,0,1)); P=np.stack([cx+U*bay/2,y,(z0+z1)/2+V_*(z1-z0)/2],-1).reshape(-1,3); q=grid_faces(m,n); sg=(U.ravel()[q].mean(1)*V_.ravel()[q].mean(1))>0; F=np.vstack([q[sg][:,[0,1,2]],q[sg][:,[0,2,3]],q[~sg][:,[0,1,3]],q[~sg][:,[1,2,3]]]); b.add('plaster',P,F,np.c_[P[:,0],P[:,2]],crease=30)
         for s in (-1,1): t=np.linspace(-1,1,21); path=np.c_[cx+t*bay/2,ys-.04+H*np.sqrt(np.clip(1-t**2,0,1)),(z0+z1)/2+s*t*(z1-z0)/2]; P,F,U=sweep(path,rect(.17,.15,.04),up=(0,1,0)); b.add('trim',P,F,U,crease=40)
         P,F,U=lathe([(0,-.18),(.16,-.15),(.26,-.05),(.28,.05),(.20,.10)],12,cum=True); b.add('gold',P+[cx,ys+H,(z0+z1)/2],F,U,crease=40)
         c=np.array([cx,ys+H-1.75,(z0+z1)/2]); bar(b,'iron',c+[0,.86,0],[cx,ys+H-.1,(z0+z1)/2],.014,5); lantern(b,c,.95,G(0,(i+.5)/7*.9),lights=lt)

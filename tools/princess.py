@@ -1,6 +1,7 @@
 """Princess of the lake: skin from one blended distance field, eyes under real lids, hair as swept locks and a braid over the
 left shoulder, a gown built of water-lily petals, a thin cape from the shoulders.
 Local space: feet at y=0, facing +Z, height about 1.70 m with the tiara. python3 princess.py <out.pkl>"""
+import cv2
 import sys, os; sys.path.insert(0,os.path.dirname(__file__))
 from geo import *
 def rod(b,mat,pts,r,n=8,tint=(1,1,1),closed=False,scale=None,crease=60,w=0.0): P,F,U=sweep(np.asarray(pts,float),ring(r,n),closed=closed,scale=scale,caps=not closed); b.add(mat,P,F,U,tint=tint,crease=crease,w=w)
@@ -239,9 +240,9 @@ def petals(b,tier,n,L,aw,off,phase,edge='gold',v0=0.,skip=()):
         if k in skip: continue
         tc=phase+k*TAU/n; m,q=34,17; v=np.linspace(0,1,m); u=np.linspace(-1,1,q); VV,UU=np.meshgrid(v,u,indexing='ij'); l=L*(1+.05*math.sin(k*2.4+tier)); w=(.66+.50*VV)*np.maximum(0,1-VV**3.0)**.66; th=tc+UU*aw*w
         lift=off+.010*VV+.036*VV**3+.050*np.clip((VV-.70)/.30,0,1)**2+.020*UU**2*VV**.7-.004*np.exp(-(UU/.09)**2)*VV; P=skirt(th,v0+VV*l,lift,.45); P[...,1]+=.045*np.clip((VV-.72)/.28,0,1)**2+.004*np.sin(UU*7+k)*VV**2
-        F=grid_faces(m,q)[:, ::-1]; N=norm(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0))); c=P.mean((0,1))-np.array([0,P[...,1].mean(),-.05]); N=N if (N.mean((0,1))*c).sum()>0 else -N; UV=np.stack([.04+.92*(UU*.5+.5),.445+.41*VV],-1).reshape(-1,2); tn=tuple(np.array([1,1,1])*(1-.05*tier)*(1+.03*math.sin(k*3.1))); W=(v0+VV*l).reshape(-1)
+        F=grid_faces(m,q)[:, ::-1]; N=norm(np.cross(np.gradient(P,axis=1),np.gradient(P,axis=0))); c=P.mean((0,1))-np.array([0,P[...,1].mean(),-.05]); N=N if (N.mean((0,1))*c).sum()>0 else -N; i0=int(m*.86); N[i0:]=N[i0-1:i0]; N=norm(cv2.GaussianBlur(N,(0,0),1.6,borderType=cv2.BORDER_REPLICATE)); UV=np.stack([.04+.92*(UU*.5+.5),.445+.41*VV],-1).reshape(-1,2); tn=tuple(np.array([1,1,1])*(1-.05*tier)*(1+.03*math.sin(k*3.1))); W=(v0+VV*l).reshape(-1)
         c=P.reshape(-1,3)[F[len(F)//2]]; out=np.dot(np.cross(c[1]-c[0],c[2]-c[0]),N[m//2,q//2])>0; F=F if out else F[:, ::-1]
-        b.add('dress',P.reshape(-1,3),F,UV,crease=180,w=W,tint=tn); b.add('dress',(P-N*.0022).reshape(-1,3),F[:, ::-1],UV,crease=180,w=W,tint=(.80,.78,.86))
+        b.add('dress',P.reshape(-1,3),F,UV,crease=180,w=W,tint=tn); b.add('dress',(P-N*.0034).reshape(-1,3),F[:, ::-1],UV,crease=180,w=W,tint=(.80,.78,.86))
         E=np.vstack([P[:,0],P[::-1,-1][1:]]); ew=np.r_[(v0+v*l),(v0+v*l)[::-1][1:]]; rod_w(b,edge,E,.0019,6,ew)
 def rod_w(b,mat,pts,r,n,w):
     pts=np.asarray(pts,float); d=np.r_[1,np.linalg.norm(np.diff(pts,axis=0),axis=1)]>1e-5; pts=pts[d]; P,F,U=sweep(pts,ring(r,n),caps=False); b.add(mat,P,F,U,crease=60,w=np.repeat(np.asarray(w)[d],n+1))

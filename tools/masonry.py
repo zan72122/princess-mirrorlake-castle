@@ -48,7 +48,7 @@ def slates(b,rows,mat='slate',seed=0,th=.035):
             if (q-l)*wd<.05: continue
             g=.012/wd; lift=th*1.3+r.uniform(0,.014); dy=r.uniform(-.014,.014); u=norm(up); ln=np.linalg.norm(up)*1.42; p0=A+(B-A)*(l+g); p1=A+(B-A)*(q-g); k=r.uniform(-.012,.012)
             pts=[p0+u*dy+nn*(lift+k),p1+u*dy+nn*(lift-k),p1+up*1.42+nn*.004,p0+up*1.42+nn*.004,p0+u*dy+nn*(lift+k-th),p1+u*dy+nn*(lift-k-th)]
-            P+=pts; F+=[(o,o+1,o+2),(o,o+2,o+3),(o+4,o+5,o+1),(o+4,o+1,o)]; c=np.clip(np.array(SL[r.integers(6)])*r.uniform(.78,1.22)*1.25,0,1); T+=[c]*6; ou=r.uniform(0,3,2); x0=l*wd;x1=q*wd; U+=[(ou[0]+x0,ou[1]),(ou[0]+x1,ou[1]),(ou[0]+x1,ou[1]+ln),(ou[0]+x0,ou[1]+ln),(ou[0]+x0,ou[1]-.03),(ou[0]+x1,ou[1]-.03)]; o+=6
+            P+=pts; F+=[(o,o+1,o+2),(o,o+2,o+3),(o+4,o+5,o+1),(o+4,o+1,o)]; c=np.clip((np.array(SL[r.integers(6)])*.45+np.mean(np.array(SL),0)*.55)*r.uniform(.90,1.10)*1.25,0,1); T+=[c]*6; ou=r.uniform(0,3,2); x0=l*wd;x1=q*wd; U+=[(ou[0]+x0,ou[1]),(ou[0]+x1,ou[1]),(ou[0]+x1,ou[1]+ln),(ou[0]+x0,ou[1]+ln),(ou[0]+x0,ou[1]-.03),(ou[0]+x1,ou[1]-.03)]; o+=6
     if P: b.add(mat,np.array(P),np.array(F),np.array(U),tint=np.array(T),crease=25)
 def roof_face(b,A,B,C,D,L=.46,tile=.5,seed=0,tint=(.2,.3,.34)):
     """A,B along the eave (left to right seen from outside), C,D along the ridge above B,A; triangle when C==D"""
@@ -148,3 +148,15 @@ def door(b,W,cu,y0,w,h,t=.6,kind='round'):
     P2,T=cdt([L],[]); b.add('oak',W(P2[:,0],P2[:,1],np.full(len(P2),-t*.75-.04)),T,P2,tint=(.35,.3,.28))
     for yy in (y0+h*.18,y0+h*.6): hw=half(L,cu,w,yy)*.94; wbox(b,'iron',W,cu,yy,-t*.75+.06,2*hw,.09,.03,.008)
     P,F,U=sweep([(math.cos(a)*.12,math.sin(a)*.12,0) for a in np.linspace(0,TAU,16)[:-1]],ring(.016,6),closed=True); b.add('brass',W(P[:,0]+cu+w*.18,P[:,1]+y0+h*.4,P[:,2]-t*.75+.09),F,U); return o
+def voussoirs(b,W,o,depth,L=.44,floor=None,mat='trim',tint=(1.,.985,.96)):
+    """the inside of an arch as laid stone: blocks with sunk, rounded joints, bonded in depth. o = closed outline of the opening; its bottom edge is left out"""
+    o=np.asarray(o,float); n=len(o); y0=o[:,1].min(); e=[i for i in range(n) if abs(o[i,1]-y0)<1e-6 and abs(o[(i+1)%n,1]-y0)<1e-6]; k=(e[0]+1)%n if e else 0; o=np.roll(o,-k,0)
+    if e and np.linalg.norm(o[-1]-o[0])<1e-9: o=o[:-1]
+    c=o.mean(0); d=np.linalg.norm(np.diff(o,axis=0),axis=1); s=np.r_[0,np.cumsum(d)]; T=s[-1]; m=max(3,int(round(T/L))); at=lambda q: np.c_[np.interp(q,s,o[:,0]),np.interp(q,s,o[:,1])]
+    J=.024; g=.022; D=np.array([0,.02,.5*depth-.13-g,.5*depth-.13,.5*depth-.13+g,.5*depth+.13-g,.5*depth+.13,.5*depth+.13+g,depth-.02,depth])
+    for i in range(m):
+        a,z=T*i/m,T*(i+1)/m; q=np.array([a,a+g,(a+z)/2-(z-a)*.17,(a+z)/2+(z-a)*.17,z-g,z]); p=at(q); t=at(np.clip(q+.03,0,T))-at(np.clip(q-.03,0,T)); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9; nn=np.c_[t[:,1],-t[:,0]]; mid=((p-c)*nn).sum(1).mean(); nn=nn*(1 if mid>0 else -1)                                                           # nn points into the wall
+        hs=np.array([J,0,0,0,0,J]); hd=np.zeros(len(D)); hd[[0,-1]]=J*.8; hd[3 if i%2 else 6]=J; off=np.maximum(hs[:,None],hd[None]); P=np.array([W(p[u,0]+nn[u,0]*off[u,v],p[u,1]+nn[u,1]*off[u,v],.02-D[v]*(depth+.02)/depth) for u in range(6) for v in range(len(D))]).reshape(-1,3); F=grid_faces(6,len(D)); ou=rng.uniform(0,3,2); U=np.c_[np.repeat(q,len(D))+ou[0],np.tile(D,6)+ou[1]]
+        ctr=W(*c,-depth/2); f0=P[F[len(F)//2]]; nr=np.cross(f0[1]-f0[0],f0[2]-f0[0])
+        if nr@(np.asarray(ctr).ravel()-f0.mean(0))<0: F=F[:,::-1]
+        b.add(mat,P,F,U,tint=np.array(jit(tint,.11))[None]*np.where(off.reshape(-1)>J*.5,.40,1.)[:,None],crease=50)
