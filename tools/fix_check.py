@@ -25,7 +25,7 @@ for p in P:
     if len(a) == 2 and p.get('done'):
         p['result'] = []
         for s, r, m, w, l in p['targets']: b, n = get(a[0], s, r, m), get(a[1], s, r, m); p['result'].append([b, n, judge(b, n, w, l)])
-        ok = [x[2] for x in p['result']]; p['verdict'] = '直った' if ok and all(ok) else '一部だけ動いた' if any(ok) else '未検証の修正（動かなかった）'
+        ok = [x[2] for x in p['result']]; p['verdict'] = '目視だけで確かめた（指標なし）' if not p['targets'] else '直った' if ok and all(ok) else '一部だけ動いた' if any(ok) else '未検証の修正（動かなかった）'
         print(p['id'], p['verdict'], *[f"{s}:{r}.{m} {b}->{n} ({w})" for (s, r, m, w, l), (b, n, k) in zip(p['targets'], p['result'])], sep=' | ')
 if '--write' in sys.argv:
     json.dump(P, open(f'{R}/FIX_PLAN.json', 'w'), ensure_ascii=False, indent=1); W = {'up': '上がる', 'down': '下がる'}

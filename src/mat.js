@@ -25,7 +25,7 @@ const LITAT = 'float litAt(float o){ float q=o*7.,g=floor(q+.002); return smooth
 const VP = o => /* glsl */`
 attribute vec4 aTint; attribute float aW; centroid varying vec4 vTint; centroid varying vec3 vWP,vWN; centroid varying float vSunV; uniform float uTime,uLit;
 ${o.baked ? 'attribute vec4 bk0,bk1; centroid varying vec4 vBN; centroid varying vec3 vBk;' : ''}
-${o.fragAir ? 'uniform float uSunTan;' : `centroid varying vec3 vT,vI; ${SKY}${AIR(...FOGQ.vert)}`}
+${o.fragAir ? 'uniform float uSunTan;' : `centroid varying vec3 vT,vI; ${SKY}${AIR(...(o.airSteps||FOGQ.vert))}`}
 ${o.noRidge ? '' : RIDGE}
 ${LITAT}`;
 const VM = o => /* glsl */`
