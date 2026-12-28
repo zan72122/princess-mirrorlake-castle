@@ -23,7 +23,7 @@ def build(b,castle=True,seed=8):
     k=0; cn=[]
     for i in range(1500):
         x=r.uniform(-44,52); z=r.uniform(-36,30); y=top(x,z); d1=pdist(np.array([[x]]),np.array([[z]]),WARD)[0,0]; d2=pdist(np.array([[x]]),np.array([[z]]),FRONT)[0,0]
-        if y<.9 or d1>-1.2 or d2>-1.0 or y>8.4: continue
+        if y<.9 or d1>-1.2 or d2>-1.0 or y>8.4 or pdist(np.array([[x]]),np.array([[z]]),YARD)[0,0]>-1.3: continue
         s=r.uniform(.45,1.05); q=shrub(s,i,hue=[(.50,.72,.42),(.62,.80,.44),(.46,.66,.50)][i%3],flower=[None,None,(1.,.86,.90),(1.,.96,.88),None][i%5]); b.merge(q,roty(r.random()*TAU),(x,y-s*.15,z)); k+=1
         if k%4==0: cn.append((x,y-.2,z,r.uniform(3.5,7.5)))
         if k>=92: break

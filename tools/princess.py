@@ -270,11 +270,17 @@ def gown(b):
     for sg in (-1,1): sleeve(b,sg)
     Q=catmull([(-.046,1.330,-.030),(-.040,1.314,.012),(-.018,1.292,.034),(0,1.282,.0425),(.018,1.292,.034),(.040,1.314,.012),(.046,1.330,-.030),(.0,1.334,-.071),(-.046,1.330,-.030)],72)[:-1]
     Q=np.array([project(q+norm(q-np.array([0,q[1],-.02]))*.02,-norm(q-np.array([0,q[1],-.02])),body)+norm(q-np.array([0,q[1],-.02]))*.0012 for q in Q]); rod(b,'silver',Q,.0009,6,closed=True); pz=Q[np.argmin(Q[:,1])]; P,F,U=lathe([(0,-.0075),(.0036,-.0035),(.0040,0),(.0022,.0045),(0,.0065)],10); b.add('gem',P+pz+[0,-.0075,.0016],F,U,crease=12)
+def on_skin(P,gap,hug):
+    """carry cloth clear of shoulder and arm: never nearer than gap, and drawn onto the skin where hug is 1"""
+    f=lambda p: np.minimum(np.minimum(body(p),armL(p)),armR(p)); e=np.eye(3)*.0008; P=P.copy()
+    for _ in range(9): d=f(P); g=norm(np.stack([f(P+q)-f(P-q) for q in e],-1)); m=np.where(d<gap,gap-d,(gap-d)*hug); P+=g*m[:,None]*.85
+    return P
 def sleeve(b,sg):
     """three lily petals cupped round each shoulder, tips turning out"""
     c0=np.array([sg*.150,1.243,-.024]); e=(ELR if sg<0 else ELL); ax=norm(e-c0); x=norm(np.cross(ax,(0,0,1))); y=np.cross(ax,x); o0=math.atan2(np.dot([sg,.25,0],y),np.dot([sg,.25,0],x))
     for j,(da,L,r0) in enumerate(((-1.25,.105,.0445),(1.25,.105,.0445),(2.6,.09,.0440),(0.,.135,.0475))):
-        m,q=16,11; v=np.linspace(0,1,m); u=np.linspace(-1,1,q); VV,UU=np.meshgrid(v,u,indexing='ij'); w=(.80+.35*VV)*np.maximum(0,1-VV**2.8)**.7; a=o0+da+UU*1.05*w; r=r0+.010*np.sin(VV*math.pi)+.030*VV**2.2+.006*UU**2*VV; P=c0+ax*(-.040+(.040+L)*VV)[...,None]+x*(np.cos(a)*r)[...,None]+y*(np.sin(a)*r)[...,None]; F=grid_faces(m,q); c=P.reshape(-1,3)[F[len(F)//2]]; o=c.mean(0)-(c0+ax*.03); F=F if np.dot(np.cross(c[1]-c[0],c[2]-c[0]),o)>0 else F[:, ::-1]; UV=np.stack([.04+.92*(UU*.5+.5),.445+.41*(.30+.70*VV)],-1).reshape(-1,2); b.add('dress',P.reshape(-1,3),F,UV,crease=180); D=norm(np.cos(a)[...,None]*x+np.sin(a)[...,None]*y); b.add('dress',(P-D*.0018).reshape(-1,3),F[:, ::-1],UV,crease=180,tint=(.8,.78,.86)); rod_w(b,'silver',np.vstack([P[:,0],P[::-1,-1][1:]]),.0014,6,np.zeros(2*m-1))
+        m,q=16,11; v=np.linspace(0,1,m); u=np.linspace(-1,1,q); VV,UU=np.meshgrid(v,u,indexing='ij'); w=(.80+.35*VV)*np.maximum(0,1-VV**2.8)**.7; a=o0+da+UU*1.05*w; r=r0+.010*np.sin(VV*math.pi)+.030*VV**2.2+.006*UU**2*VV; rise_=.040+.010*np.cos(a-o0); P=c0+ax*(-rise_+(rise_+L)*VV)[...,None]+x*(np.cos(a)*r)[...,None]+y*(np.sin(a)*r)[...,None]
+        P=on_skin(P.reshape(-1,3),.0030+.0014*(j%2)+.0010*UU.ravel()**2+.0035*VV.ravel(),1-sm(.06,.42,VV).ravel()).reshape(P.shape); F=grid_faces(m,q); c=P.reshape(-1,3)[F[len(F)//2]]; o=c.mean(0)-(c0+ax*.03); F=F if np.dot(np.cross(c[1]-c[0],c[2]-c[0]),o)>0 else F[:, ::-1]; UV=np.stack([.04+.92*(UU*.5+.5),.445+.41*(.30+.70*VV)],-1).reshape(-1,2); b.add('dress',P.reshape(-1,3),F,UV,crease=180); D=norm(np.cos(a)[...,None]*x+np.sin(a)[...,None]*y); b.add('dress',(P-D*.0018).reshape(-1,3),F[:, ::-1],UV,crease=180,tint=(.8,.78,.86)); rod_w(b,'silver',np.vstack([P[:,0],P[::-1,-1][1:],P[0,::-1][1:-1]]),.0014,6,np.zeros(2*m-1+q-2))
 def cape(b):
     """a length of silk gauze from the shoulder clasps, lifting behind her as she glides"""
     m,q=48,97; v=np.linspace(0,1,m); u=np.linspace(-1,1,q); VV,UU=np.meshgrid(v,u,indexing='ij'); half=np.interp(VV,[0,.12,.5,1],[.128,.150,.36,.60]); x=UU*half; y=np.interp(VV,[0,.15,.5,.8,1],[1.275,1.10,.62,.26,.055])-(1-VV)**3*.090*(1-UU**2)+.05*VV*UU**2*np.sin(VV*3); z=np.interp(VV,[0,.12,.30,.6,1],[-.075,-.135,-.225,-.46,-.98])-.040*(1-UU**2)*(1-VV)-.10*VV*(1-UU**2); f=np.sin(UU*17+1.5*np.sin(VV*2.1))*.55+np.sin(UU*29+2)*.30+np.sin(UU*47)*.15; z=z+f*(.004+.060*VV**1.1); x=x+np.cos(UU*17+1.5*np.sin(VV*2.1))*.020*VV

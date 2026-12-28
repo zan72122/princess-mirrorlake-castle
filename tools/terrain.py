@@ -100,11 +100,17 @@ def _lift(L,y,d,out):
 def forest(h,ny,x,z,L=None):
     f=ss(1180,820,h+fbm(x/420,z/420,4,61)*260)*ss(.62,.76,ny)*ss(1.2,3.2,h)*ss(-.42,-.12,fbm(x/310,z/310,4,62)+.10)
     lawn=np.exp(-((x-52)/66)**2-((z-690)/62)**2); return f*np.clip(1-lawn*1.7,0,1)
+ROAD=[(150.,-29.),(183.,-30.),(262.,-46.),(296.,-47.),(340.,-33.),(410.,-30.)]                              # bridge head and the cart track into the wood; src/land.js draws the same line
+def road_d(x,z):
+    """distance to the track, and which stretch is nearest"""
+    d=np.full(np.shape(x),1e9); w=np.zeros(np.shape(x),int)
+    for i in range(len(ROAD)-1): (ax,az),(bx,bz)=ROAD[i],ROAD[i+1]; k=np.clip(((x-ax)*(bx-ax)+(z-az)*(bz-az))/((bx-ax)**2+(bz-az)**2),0,1); q=np.hypot(x-ax-k*(bx-ax),z-az-k*(bz-az)); w=np.where(q<d,i,w); d=np.minimum(d,q)
+    return d,w
 def scatter(F,N,seen,W):
     rng=np.random.default_rng(17); out=[]
     def pick(n,r0,r1,sp):
         a=rng.random(n)*math.tau; r=np.sqrt(rng.random(n)*(r1*r1-r0*r0)+r0*r0); x=np.cos(a)*r; z=np.sin(a)*r; o=np.full(n,1.); e=6.
-        h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); p=forest(h,ny,x,z); vis=samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3; k=np.clip(((x-183)*79-(z+30)*16)/6497.,0,1); road=np.hypot(x-183-79*k,z+30+16*k)>5.2; ok=(rng.random(n)<p)&vis&(np.hypot(x,z)>150)&road; x,z,h=x[ok],z[ok],h[ok]
+        h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); p=forest(h,ny,x,z); vis=samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3; rd,ri=road_d(x,z); road=rd>np.where(ri<2,8.6,5.4); ok=(rng.random(n)<p)&vis&(np.hypot(x,z)>150)&road; x,z,h=x[ok],z[ok],h[ok]
         from scipy.spatial import cKDTree; t=cKDTree(np.c_[x,z]); kill=np.zeros(len(x),bool)
         for i,j in t.query_pairs(sp): 
             if not kill[i]: kill[j]=True
@@ -112,7 +118,7 @@ def scatter(F,N,seen,W):
     A=pick(150000,150,1050,5.2); B=pick(90000,1050,1900,7.5); C=pick(120000,1900,4200,13.)
     # what grows and lies under and between the trees: bushes at the wood's edge and in drifts over the meadows, tufts and stones toward the shore
     n=640000; a=rng.random(n)*math.tau; r=np.sqrt(rng.random(n)*(900.**2-150.**2)+150.**2); x=np.cos(a)*r; z=np.sin(a)*r; e=3.; h=height(F,N,x[None],z[None])[0]; hx=height(F,N,x[None]+e,z[None])[0]; hz=height(F,N,x[None],z[None]+e)[0]; ny=1/np.sqrt(1+((hx-h)/e)**2+((hz-h)/e)**2); f=forest(h,ny,x,z)
-    p=.06+.75*ss(.02,.35,f)*(1-ss(.55,.95,f))+.62*ss(.08,.42,fbm(x/34,z/34,3,71))+.45*np.exp(-((h-2.6)/1.8)**2); k=np.clip(((x-183)*79-(z+30)*16)/6497.,0,1); ok=(rng.random(n)<p*ss(.50,.66,ny))&(h>1.1)&(h<520)&(samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3)&(np.hypot(x-183-79*k,z+30+16*k)>4.6)&~((np.abs(x-45)<5)&(z>640)&(z<700)); x,z,h=x[ok],z[ok],h[ok]
+    p=.06+.75*ss(.02,.35,f)*(1-ss(.55,.95,f))+.62*ss(.08,.42,fbm(x/34,z/34,3,71))+.45*np.exp(-((h-2.6)/1.8)**2); rd,_=road_d(x,z); ok=(rng.random(n)<p*ss(.50,.66,ny))&(h>1.1)&(h<520)&(samp(seen.astype(np.float32),x[None],z[None],FAR)[0]>.3)&(rd>3.2)&~((np.abs(x-45)<5)&(z>640)&(z<700)); x,z,h=x[ok],z[ok],h[ok]
     from scipy.spatial import cKDTree; kill=np.zeros(len(x),bool)
     for i,j in cKDTree(np.c_[x,z]).query_pairs(1.7):
         if not kill[i]: kill[j]=True

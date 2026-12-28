@@ -322,7 +322,7 @@ def loop_sweep(b, mat, W, loop, sec, closed=True, **k):
     L=np.asarray(loop,float); rows=[]
     for (o,d) in sec:
         Q=offset(L,o) if o else L; rows.append(W(Q[:,0],Q[:,1],np.full(len(Q),d)))
-    n=len(L); m=len(rows); P=np.vstack(rows); F=grid_faces(m,n,True)
+    n=len(L); m=len(rows); P=np.vstack(rows); F=grid_faces(m,n,closed)
     s=np.r_[0,np.cumsum(np.hypot(*np.diff(np.asarray(sec,float),axis=0).T))]; per=np.r_[0,np.cumsum(np.hypot(*np.diff(L,axis=0).T))]
     b.add(mat,P,F,np.stack(np.broadcast_arrays(per[None],s[:,None]),-1).reshape(-1,2),**k)
 

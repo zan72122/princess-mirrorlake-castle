@@ -31,7 +31,7 @@ def hall(b,lt):
         S=flat_map((x,0,PZ1 if sgn>0 else PZ0),ud); d=PZ1-PZ0; H=[]
         for u,y,h,k in ((4.2,11.,2.6,.55),(8.8,11.,2.6,.75),(4.2,16.6,2.8,.4),(8.8,16.6,2.8,.6)): H.append(window(b,S,u,y,1.15,h,G(2 if y<14 else 3,k),'round',bars=(1,3)))
         wall(b,'ashlar',S,0,d,T0-1.2,PTOP,H,du=1.2,dy=1.2)
-    R=[(PX0,PZ1),(PX1,PZ1),(PX1,PZ0),(PX0,PZ0)]; band(b,R,9.3,CORN); band(b,R,15.4,STRING); band(b,R,PTOP,CORN,s=1.25)
+    R=[(PX0,PZ1),(PX1,PZ1),(PX1,PZ0),(PX0,PZ0)]; band(b,R,9.3,CORN,door=(PX1-(w-22.6),PZ0,1.17)); band(b,R,15.4,STRING); band(b,R,PTOP,CORN,s=1.25)
     # balcony on the middle bays
     x0,x1=PX0+bay*3-1.05,PX0+bay*4+1.05; zb=PZ1+1.85; P,F,_=box(((x0+x1)/2,9.95,PZ1+.88),(x1-x0,.36,2.06),.05); b.add('trim',P,F,crease=30,tess=1.2); P,F,_=box(((x0+x1)/2,9.72,PZ1+.80),(x1-x0-.24,.14,1.86),.04); b.add('trim',P,F,crease=30,tess=1.2)
     for x,hw in ((PX0+bay*3,.22),(PX0+bay*3.5,.15),(PX0+bay*4,.22)): Q=np.array([(0,0),(0,-.72),(.36,-.70),(.46,-.58),(.56,-.40),(.86,-.34),(1.30,-.24),(1.52,-.10),(1.52,0)]); k=len(Q); P=np.vstack([np.c_[np.full(k,x+s*hw),9.67+Q[:,1],PZ1+Q[:,0]] for s in (-1,1)]); t=tri_simple(Q); F=np.vstack([tri4([(a,(a+1)%k,(a+1)%k+k,a+k) for a in range(k)]),t[:,::-1],t+k]); b.add('trim',P,orient(P,F),crease=35)
@@ -135,11 +135,14 @@ def great(b,lt):
 def lucarne(b,c,a,y,r,order):
     R=roty(a); q=Builder(); W=flat_map((-.55,0,0),(1,0,0)); o=window(q,W,.55,.25,.55,.95,order,'round',t=.2,bars=(0,1),s=.4,sill=False,curtain=False); wall(q,'trim',W,0,1.1,-.2,1.35,[o],outer=[(0,-.2),(1.1,-.2),(1.1,1.3),(.55,2.15),(0,1.3)],du=2,dy=2)
     for s in (-1,1): P=np.array([(s*.55,-.2,0),(s*.55,1.3,0),(s*.55,1.3,-1.3),(s*.55,-.2,-.5)]); q.add('trim',P,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)])); A=np.array([(s*.70,1.12,.14),(0,2.28,.14),(0,2.28,-2.),(s*.70,1.12,-1.5)]); q.add('slate',A,np.array([(0,1,2),(0,2,3)]) if s<0 else np.array([(2,1,0),(3,2,0)]),tint=(.35,.5,.55)); q.add('slate',A-[s*.03,.05,0],np.array([(0,1,2),(0,2,3)])[:,::-1] if s<0 else np.array([(2,1,0),(3,2,0)])[:,::-1],tint=(.2,.3,.34))
-    finial(q,np.array([0,2.22,.05]),.35); P,F,_=box((0,0,0),(1.46,.05,.52),.015,rotx(.95)); q.add('lead',P+[0,-.20,.16],F,crease=30); b.merge(q,R,c+[math.sin(a)*r,y,math.cos(a)*r])
+    finial(q,np.array([0,2.22,.05]),.35); k=.24/3.4/.70; X=np.linspace(-.66,.66,13)                                                                       # apron dressed down over the slates, following the cone
+    P=np.array([[ (x,y_,math.sqrt((r*(1-k*y_))**2-x*x)-r+o) for x in X] for y_,o in ((.04,.02),(.02,.075),(-.40,.085),(-.46,.10),(-.47,.02))]).reshape(-1,3); q.add('lead',P,grid_faces(5,13)[:,::-1],crease=40); b.merge(q,R,c+[math.sin(a)*r,y,math.cos(a)*r])
 def bell(b,c):
     P,F,U=lathe([(.95,-1.55),(1.02,-1.50),(.98,-1.40),(.80,-1.10),(.66,-.70),(.60,-.35),(.50,-.12),(.30,-.02),(0,0)],28,cum=True); b.add('bronze',P+c,F,U,crease=40); b.add('bronze',P*[.9,.96,.9]+c,F[:,::-1],U,crease=40)
     for y,r in ((-1.28,.93),(-.55,.655),(-.45,.64)): P,F,U=sweep([(math.sin(a)*r,y,math.cos(a)*r) for a in np.linspace(0,TAU,28,endpoint=False)],ring(.022,5),closed=True); b.add('bronze',P+c,F,U,crease=60)
-    bar(b,'iron',c+[0,-.1,0],c+[0,-1.35,0],.035,6); P,F=icosphere(2); b.add('iron',P*.15+c+[0,-1.42,0],F,crease=80); P,F,_=box((0,.26,0),(5.6,.42,.42),.04); b.add('oak',P+c,F,crease=30)
+    bar(b,'iron',c+[0,-.1,0],c+[0,-1.35,0],.035,6); P,F=icosphere(2); b.add('iron',P*.15+c+[0,-1.42,0],F,crease=80); P,F,_=box((0,.26,0),(7.36,.42,.42),.04); b.add('oak',P+c,F,crease=30)
+    for s in (-1,1):                                                                                         # the beam is built into the drum and rests on corbel stones
+        for h,d in ((-.12,.62),(-.36,.38)): P,F,_=box((s*(3.50-d/2),h,0),(d,.24,.62),.04); b.add('trim',P+c,F,crease=30)
     for s in (-.18,.18): P,F,U=sweep([c+[s,-.05,-.18],c+[s,.30,-.26],c+[s,.52,0],c+[s,.30,.26],c+[s,-.05,.18]],rect(.07,.05,.01)); b.add('iron',P,F,U,crease=40)
 def chapel(b,lt):
     x0,x1,z0,z1=21.,38.,-9.5,-1.; y0,yt=8.2,20.5; w=x1-x0; d=z1-z0; zc=(z0+z1)/2
@@ -153,7 +156,7 @@ def chapel(b,lt):
     n=5; r=d/2; A=[(x1+math.sin(a)*r*1.06,zc+math.cos(a)*r) for a in np.linspace(0,math.pi,n+1)]
     for i in range(n):
         p,q=np.array(A[i]),np.array(A[i+1]); L=np.linalg.norm(q-p); S=flat_map((p[0],0,p[1]),(q[0]-p[0],0,q[1]-p[1])); H=[window(b,S,L/2,y0+3.4,1.05,6.4,G(4,.75+.04*i),'gothic',t=.55,bars=(1,4),curtain=False,warm=1.15)]; wall(b,'ashlar',S,0,L,y0-1.5,yt,H,du=1.1,dy=1.2); roof_face(b,(p[0]+(p[0]-x1)*.12,yt+.2,p[1]+(p[1]-zc)*.12),(q[0]+(q[0]-x1)*.12,yt+.2,q[1]+(q[1]-zc)*.12),(x1-.6,yt+gh,zc),(x1-.6,yt+gh,zc),seed=30+i)
-    R=[(x0,z1),(x1,z1)]+A[1:-1]+[(x1,z0),(x0,z0)]; band(b,R,yt,CORN); band(b,R,y0+2.6,STRING); roof_face(b,(x0-.4,yt+.2,z1+.55),(x1,yt+.2,z1+.55),(x1-.6,yt+gh,zc),(x0-.4,yt+gh,zc),seed=36); roof_face(b,(x1,yt+.2,z0-.55),(x0-.4,yt+.2,z0-.55),(x0-.4,yt+gh,zc),(x1-.6,yt+gh,zc),seed=37); crest(b,(x0-.4,yt+gh+.05,zc),(x1-.6,yt+gh+.05,zc)); finial(b,(x1-.6,yt+gh,zc),1.2)
+    R=[(x0,z1),(x1,z1)]+A[1:-1]+[(x1,z0),(x0,z0)]; band(b,R,yt,CORN); band(b,R,y0+2.6,STRING,door=(x0,zc,1.42)); roof_face(b,(x0-.4,yt+.2,z1+.55),(x1,yt+.2,z1+.55),(x1-.6,yt+gh,zc),(x0-.4,yt+gh,zc),seed=36); roof_face(b,(x1,yt+.2,z0-.55),(x0-.4,yt+.2,z0-.55),(x0-.4,yt+gh,zc),(x1-.6,yt+gh,zc),seed=37); crest(b,(x0-.4,yt+gh+.05,zc),(x1-.6,yt+gh+.05,zc)); finial(b,(x1-.6,yt+gh,zc),1.2)
     c=np.array([x0+8.,yt+gh-1.6,zc]); P,F,_=box(c+[0,.8,0],(1.7,2.6,1.7),.05); b.add('lead',P,F,crease=30)            # flèche
     for i in range(8): a=TAU*(i+.5)/8; bar(b,'trim',c+[math.sin(a)*.72,2.,math.cos(a)*.72],c+[math.sin(a)*.72,4.6,math.cos(a)*.72],.09,6)
     course(b,c,.80,4.6,STRING,16); course(b,c,.80,2.1,STRING,16); cone_roof(b,c,[(1.12,4.7),(.86,5.4),(.42,8.6),(.07,13.2)],L=.34,tile=.30,seed=38); finial(b,c+[0,13.2,0],1.)
@@ -210,7 +213,7 @@ def bridge(b,lt,x1=183.,n=8):
     for sg in (1,-1):
         w=W(sg); H=[]
         for i in (range(n-1) if sg>0 else range(1,n)):                                                         # the bay on the bank is solid wall
-            u=p*(i+.5); o=np.array([(u-R,-2.5),(u+R,-2.5)]+[(u+R*math.cos(a),.35+R*math.sin(a)) for a in np.linspace(0,math.pi,25)]); H.append(o); loop_sweep(b,'trim',w,o[1:],[(.62,-.02),(.62,.10),(.10,.10),(0,.04),(0,0)],closed=True,crease=30)
+            u=p*(i+.5); o=np.array([(u-R,-2.5),(u+R,-2.5)]+[(u+R*math.cos(a),.35+R*math.sin(a)) for a in np.linspace(0,math.pi,25)]); H.append(o); loop_sweep(b,'trim',w,np.vstack([o[1:],o[:1]]),[(.62,-.02),(.62,.10),(.10,.10),(0,.04),(0,0)],closed=False,crease=30)                  # both feet go down to the same depth, open below
             if sg>0:                                                                                          # barrel soffit from face to face
                 q=np.r_[[o[1]],o[2:],[o[0]]]; k=len(q); zz=np.linspace(0,1,6); P=np.array([[ (x0+a[0],a[1],zc+dz*ss_(a[0]/L)+hw-2*hw*t) for a in q] for t in zz]).reshape(-1,3); b.add('ashlar',P,grid_faces(6,k),np.array([[ (c*.6,t*2*hw) for c in range(k)] for t in zz]).reshape(-1,2),crease=40)
         ou=[(0,-3.5),(L,-3.5)]+[(u,g(x0+(u if sg>0 else L-u))) for u in np.linspace(L,0,46)]; ou=[(a,c) for a,c in ou]; wall(b,'ashlar',w,0,L,-3.5,8.5,[np.array([(max(.01,x),y) for x,y in h]) for h in H],outer=ou,du=1.3,dy=1.2)
@@ -222,9 +225,10 @@ def bridge(b,lt,x1=183.,n=8):
             P=np.array([[ (x,g(x)+h,f(x)+sg*(hw+d)) for x in X] for d,h in prof]).reshape(-1,3); b.add('trim',P,grid_faces(len(prof),46),crease=30,tess=1.4)
         P=np.array([[ (x,g(x)+h,f(x)+sg*(hw+d)) for x in X] for d,h in ((.12,.10),(.12,1.0),(.20,1.02),(.20,1.18),(-.36,1.18),(-.36,1.02),(-.28,1.),(-.28,-.02))]).reshape(-1,3); b.add('ashlar',P,grid_faces(8,46),crease=25,tess=1.4)
         for i in range(0,n+1,2): x=np.clip(x0+p*i,x0+1.2,x1-1.); lamppost(b,(x,g(x)+1.18,f(x)+sg*(hw-.08)),1.9,G(5,.1+.5*(1-i/n)),lt,1.15)
-    xs=np.linspace(x0-.6,x1+6,64); zs=np.linspace(-1,1,7); P=np.array([[ (x,g(x)+.05*(1-t*t),f(x)+t*(hw-.2)) for x in xs] for t in zs]).reshape(-1,3); b.add('paving',P,grid_faces(7,64) if np.cross(P[1]-P[0],P[64]-P[0])[1]>0 else grid_faces(7,64)[:,::-1],np.c_[P[:,0],P[:,2]])
+    xs=np.linspace(x0-.6,x1,64); zs=np.linspace(-1,1,7); P=np.array([[ (x,g(x)+.05*(1-t*t),f(x)+t*(hw-.2)) for x in xs] for t in zs]).reshape(-1,3); b.add('paving',P,grid_faces(7,64) if np.cross(P[1]-P[0],P[64]-P[0])[1]>0 else grid_faces(7,64)[:,::-1],np.c_[P[:,0],P[:,2]])
+    E=20.; hd=np.array([1.,0,-.213]); hd/=np.linalg.norm(hd); sd=np.array([-hd[2],0,hd[0]]); lay=lambda u: np.array([x1,0,zc+dz])+u*(hd*min(1,u/3.)+np.array([1.,0,0])*(1-min(1,u/3.))); us=np.linspace(-.4,15.2,18); P=np.array([lay(max(0,u))+[min(u,0),max(8.45,8.35+4*(u-4)/76.7)+.075+.05*(1-t*t),0]+(sd*min(1,max(0,u)/3.)+np.array([0,0,1.])*(1-min(1,max(0,u)/3.)))*t*(hw-.2+1.5*(max(0,u)/E)**2) for t in zs for u in us]); b.add('paving',P,grid_faces(7,18) if np.cross(P[1]-P[0],P[18]-P[0])[1]>0 else grid_faces(7,18)[:,::-1],np.c_[P[:,0],P[:,2]])
+    for i in range(9): t=(i-4)*.72; P,F,_=box((0,0,0),(.42,.34,.68),.035,roty(math.atan2(sd[0],sd[2]))); b.add('trim',P+lay(15.3)+sd*t+[0,8.35+4*11.3/76.7-.05,0],F,crease=30,tint=jit((.90,.88,.84),.06))        # a sill of set stones where the paving gives way to the cart track
     # abutment: the parapets run on over the bank, flare a little and end in capped piers whose feet are well below the turf
-    E=20.; hd=np.array([1.,0,-.213]); hd/=np.linalg.norm(hd); sd=np.array([-hd[2],0,hd[0]])
     for sg in (1,-1):
         def V(U,Y,D,sg=sg):
             U,Y,D=np.broadcast_arrays(np.asarray(U,float),Y,D); u=U if sg>0 else E-U; k=np.clip(u/E,0,1); c=np.array([x1,0,zc+dz])+u[...,None]*(hd*np.clip(u/3.,0,1)[...,None]+np.array([1.,0,0])*(1-np.clip(u/3.,0,1))[...,None]); return c+sd*(sg*(hw+D+1.5*k*k))[...,None]*np.clip(u/3.,0,1)[...,None]+np.array([0,0,1.])*(sg*(hw+D+1.5*k*k))[...,None]*(1-np.clip(u/3.,0,1))[...,None]+np.stack([np.zeros_like(Y),Y,np.zeros_like(Y)],-1)

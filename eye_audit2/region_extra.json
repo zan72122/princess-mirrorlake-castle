@@ -73,6 +73,31 @@
    "range": 52.0,
    "dark_share": 0.0,
    "lap_rel": 8.91
+  },
+  "navy_hills": {
+   "L": 38.57,
+   "a": 9.24,
+   "b": -30.06,
+   "std": 14.28,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 90.2,
+   "range": 50.0,
+   "dark_share": 0.0,
+   "lap_rel": 13.31
+  },
+  "sky": {
+   "L": 58.3,
+   "a": -0.27,
+   "b": -14.48,
+   "std": 16.09,
+   "specks_bright": 0.11,
+   "specks_dark": 0.08,
+   "mean": 138.79,
+   "range": 58.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.35,
+   "seams": 0
   }
  },
  "high": {
@@ -111,6 +136,18 @@
    "range": 48.0,
    "dark_share": 0.31,
    "lap_rel": 0.97
+  },
+  "navy_hills": {
+   "L": 29.34,
+   "a": 10.12,
+   "b": -31.02,
+   "std": 13.95,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 67.64,
+   "range": 53.0,
+   "dark_share": 0.0,
+   "lap_rel": 18.04
   }
  },
  "quarter": {
@@ -151,6 +188,33 @@
    "range": 134.0,
    "dark_share": 0.0,
    "lap_rel": 106.11
+  },
+  "sky": {
+   "L": 65.88,
+   "a": 1.87,
+   "b": -0.3,
+   "std": 20.93,
+   "specks_bright": 1.89,
+   "specks_dark": 4.89,
+   "mean": 160.55,
+   "range": 68.0,
+   "dark_share": 0.24,
+   "lap_rel": 1.53,
+   "seams": 10
+  }
+ },
+ "inside": {
+  "under_hem": {
+   "L": 30.45,
+   "a": 15.82,
+   "b": 5.97,
+   "std": 15.01,
+   "specks_bright": 0.0,
+   "specks_dark": 62.5,
+   "mean": 73.38,
+   "range": 63.0,
+   "dark_share": 1.23,
+   "lap_rel": 43.08
   }
  }
 }

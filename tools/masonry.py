@@ -107,14 +107,20 @@ def finial(b,c,s=1.,vane=None):
 STRING=[(-.02,-.14),(.05,-.12),(.13,-.02),(.15,.02),(.15,.08),(.05,.14),(-.02,.15)]
 CORN=[(-.02,-.36),(.05,-.34),(.07,-.23),(.17,-.13),(.20,-.06),(.29,-.04),(.31,.06),(.31,.13),(.20,.18),(-.02,.20)]
 def course(b,c,r,y,prof=STRING,seg=48,mat='trim'): P,F,U=lathe([(r+d,y+h) for d,h in prof],seg,cum=True); b.add(mat,P+np.asarray(c),F,U,crease=35,tess=1.2)
-def band(b,pts,y,prof=STRING,mat='trim',closed=True,s=1.):
-    """moulding along a horizontal outline given counter-clockwise from above seen with +x right, +z down"""
-    L=np.asarray(pts,float); n=len(L); k=np.roll(L,-1,0)-L; nrm=norm(np.c_[-k[:,1],k[:,0]]) ; rows=[]
+def band(b,pts,y,prof=STRING,mat='trim',closed=True,s=1.,door=None):
+    """moulding along a horizontal outline given counter-clockwise from above seen with +x right, +z down; door=(x,z,half width): it stops at the frame and starts again beyond"""
+    L=np.asarray(pts,float); caps=False
+    if door is not None:
+        q=np.array(door[:2],float); m=len(L); e=min(range(m),key=lambda i: (lambda a,d: np.linalg.norm(q-a-d*np.clip((q-a)@d/(d@d),0,1)))(L[i],L[(i+1)%m]-L[i])); a=L[e]; d=norm(L[(e+1)%m]-a); c=a+d*((q-a)@d); L=np.array([c+d*door[2]]+[L[(e+1+i)%m] for i in range(m)]+[c-d*door[2]]); closed=False; caps=True
+    n=len(L); k=np.roll(L,-1,0)-L; nrm=norm(np.c_[-k[:,1],k[:,0]]) ; rows=[]
     for d,h in prof:
         d*=s;h*=s; Q=[]
         for i in range(n): a=nrm[i-1]; c=nrm[i]; m=norm(a+c) if (closed or 0<i<n-1) else (c if i==0 else a); e=max(.35,m@c if i<n-1 or closed else m@a); q=L[i]+m*d/e; Q.append((q[0],y+h,q[1]))
         rows.append(Q)
     P=np.array(rows).reshape(-1,3); F=grid_faces(len(prof),n,closed); b.add(mat,P,F,crease=35,tess=1.2)
+    if caps:
+        for i,o in ((0,-1),(n-1,1)):
+            Q=np.array([r[i] for r in rows]); T=tri_simple(np.asarray(prof,float)); d=norm(L[1]-L[0]) if i==0 else norm(L[-1]-L[-2]); f=Q[T[0]]; T=T if np.cross(f[1]-f[0],f[2]-f[0])@np.array([d[0],0,d[1]])*o>0 else T[:,::-1]; b.add(mat,Q,T,crease=20)
 def merlons(b,W,u0,u1,y,d=0,pitch=1.35,mw=.80,h=.85,th=.42):
     n=max(1,int(round((u1-u0)/pitch))); p=(u1-u0)/n
     for i in range(n): u=u0+p*(i+.5); wbox(b,'ashlar',W,u,y+h/2,d,mw,h,th,.03,tint=jit((.98,.97,.95),.05)); wbox(b,'trim',W,u,y+h+.05,d,mw+.12,.11,th+.12,.03)

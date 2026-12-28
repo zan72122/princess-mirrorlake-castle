@@ -6,6 +6,7 @@ from skimage.measure import marching_cubes
 # ------------------------------------------------------------------ the crag
 WARD=[(-14.,2.),(19.,2.),(22.,-1.),(40.,-1.5),(48.5,-11.5),(48.5,-20.5),(40.,-21.5),(30.,-21.5),(15.,-27.5),(-3.,-29.),(-22.,-23.5),(-32.5,-9.5),(-30.,5.)]
 FRONT=[(-36.,5.),(-14.,2.),(19.,2.),(25.,8.),(24.,22.),(18.,29.),(9.,31.5),(-3.5,31.5),(-13.,28.5),(-18.5,23.),(-20.,15.),(-37.,14.)]
+YARD=[(-15.,4.),(19.,4.),(21.,-1.),(21.,-9.5),(38.,-9.5),(41.,-12.),(41.,-20.),(30.,-20.),(15.,-26.),(-3.,-27.),(-21.,-22.),(-31.,-9.),(-29.,6.),(-15.,6.)]        # the paved floor of the ward
 def pdist(x,z,L):
     """signed distance to a polygon in plan, positive inside"""
     L=np.array(L); d=np.full(x.shape,1e9)
@@ -17,7 +18,7 @@ def crag_field(x,y,z):
     reach=1.6+2.4*lump+1.5*lean+(cid-.5)*2.2+edge*2.6                                                # blocks step in and out between open joints
     k1=(d1+reach+(8.0-y)*.42); s1=np.minimum(k1*.75,(8.12-y)+np.minimum(0,d1+.6)*.55+np.where(d1<0,(cid-.5)*1.4,0))
     top=.55+1.5*np.clip(-(x+20)/16,0,1)*np.clip((14-z)/6,0,1); k2=(d2+1.3+1.6*lump+1.2*lean+(cid-.5)*1.4+edge*1.6+(1-y)*.6); s2=np.minimum(k2*.75,top-y+(cid-.5)*.8+lump*.6)
-    sk=np.minimum((np.minimum(pdist(x[:,0,:],z[:,0,:],[(18.,-2.),(41.,-2.),(43.,4.),(33.,12.),(23.,17.)])[:,None,:]+1.5+2*lump+(cid-.5)*2+edge*2,9)),8.0-np.clip(z+1.5,0,99)*.62-y+(cid-.5)*1.8+lump*1.4); s=np.maximum(np.maximum(s1,s2),sk); return np.where((x>36.)&(np.abs(z+16.)<5.2),np.minimum(s,(7.55-y)*.75),s)                # the road through the gate runs over the rock, not through it
+    sk=np.minimum((np.minimum(pdist(x[:,0,:],z[:,0,:],[(18.,-2.),(41.,-2.),(43.,4.),(33.,12.),(23.,17.)])[:,None,:]+1.5+2*lump+(cid-.5)*2+edge*2,9)),8.0-np.clip(z+1.5,0,99)*.62-y+(cid-.5)*1.8+lump*1.4); s=np.maximum(np.maximum(s1,s2),sk); s=np.where(pdist(x[:,0,:],z[:,0,:],YARD)[:,None,:]>-.75,np.minimum(s,(7.55-y)*.75),s); return np.where((x>36.)&(np.abs(z+16.)<5.2),np.minimum(s,(7.55-y)*.75),s)                # the road through the gate runs over the rock, not through it
 def crag(b,tris=52000):
     h=.55; X=np.arange(-52,60,h); Y=np.arange(-6.,10.,h); Z=np.arange(-42,40,h); x,y,z=np.meshgrid(X,Y,Z,indexing='ij'); f=crag_field(x,y,z); f[[0,-1]]=-1; f[:,:,[0,-1]]=-1; f[:,-1]=-1; f[:,0]=-1; v,F,_,_=marching_cubes(f.astype(np.float32),0,spacing=(h,h,h)); v=v+[X[0],Y[0],Z[0]]
     n=np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]); c=v[F].mean(1); F=F if (n[:,1]*(c[:,1]>7.5)).sum()>0 else F[:,::-1]; c=v[F].mean(1); hid=(c[:,1]<-4.6)|((pdist(c[None,:,0],c[None,:,2],WARD)[0]>2.2)&(c[:,1]>6.5)); F=F[~hid]; u,i=np.unique(F,return_inverse=True); v,F=fs.simplify(v[u].astype(np.float32),i.reshape(-1,3).astype(np.int32),target_reduction=1-tris/len(F),agg=3); v=v.astype(float)
@@ -152,11 +153,12 @@ def boat(b,c,a):
             P=np.array([[ (sg*max((x-off)*w,0),y+s+k*(1-(y+.3)/.64)+off,z*L) for z,w,s,k in zip(t,hw,sh,rk)] for x,y in prof]).reshape(-1,3); F=grid_faces(5,n); q.add('hull' if not fl else 'oak',P,F if (sg<0)!=fl else F[:,::-1],crease=30,tint=(1,1,1) if not fl else (.95,.86,.74))
         rail=np.array([(sg*.78*w,.35+s,z*L) for z,w,s in zip(t,hw,sh)]); P,F,U=sweep(rail,rect(.07,.05,.012),up=(0,1,0)); q.add('gold',P,F,U,crease=30)
     side=lambda y,z: np.interp(y-.24*np.abs(z/L)**2.2,[-.30,-.27,-.12,.10,.34],[0,.30,.55,.70,.76])*np.interp(z/L,t,hw)                          # half breadth of the hull at a height
-    for z in (-1.15,0.1,1.2): w=side(.25,z)+.012; P,F,_=box((0,.25,z),(2*w,.045,.30),.010); q.add('oak',P,F,crease=30,tint=(.95,.88,.78)); [q.add('oak',*box((sg*(w-.05),.205,z),(.07,.05,.42),.008)[:2],crease=30,tint=(.8,.72,.62)) for sg in (-1,1)]
-    m=9; zz=np.linspace(-2.18,2.18,41); hb=np.array([side(-.03,z) for z in zz])+.015                                                             # bottom boards lie above the waterline and run out to the planking
+    in_=lambda y,z,h: min(side(y,z-h),side(y,z),side(y,z+h))                                                    # the narrower end of a piece decides its length
+    for z in (-1.15,0.1,1.2): w=in_(.225,z,.15)-.040; P,F,_=box((0,.25,z),(2*w,.045,.30),.010); q.add('oak',P,F,crease=30,tint=(.95,.88,.78)); [q.add('oak',*box((sg*(in_(.18,z,.21)-.075),.205,z),(.07,.05,.42),.008)[:2],crease=30,tint=(.8,.72,.62)) for sg in (-1,1)]
+    m=9; zz=np.linspace(-2.18,2.18,41); hb=np.array([side(-.035+.10*abs(z/L)**3,z) for z in zz])-.020                                                             # bottom boards lie above the waterline and run out to the planking
     for i in range(m): a0_,c_=-1+2*i/m,-1+2*(i+1)/m-.022; P=np.vstack([np.c_[a0_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz],np.c_[c_*hb,np.full(41,-.035)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),np.c_[P[:,0],P[:,2]],crease=30,tint=jit((.84,.76,.66),.10))
     P=np.vstack([np.c_[-hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz],np.c_[hb,np.full(41,-.05)+.10*np.abs(zz/L)**3,zz]]); q.add('oak',P,grid_faces(2,41),crease=30,tint=(.18,.15,.13))
-    for z in (-1.6,-.55,.65,1.65): Q=np.array([(-.02,-.02),(-.10,.12),(-.20,.30)]); [bar(q,'oak',(sg*(side(-.02,z)-.01),-.02,z),(sg*(side(.14,z)-.02),.14,z),.022,5) or bar(q,'oak',(sg*(side(.14,z)-.02),.14,z),(sg*(side(.33,z)-.025),.33,z),.022,5) for sg in (-1,1)]
+    for z in (-1.6,-.55,.65,1.65): Q=np.array([(-.02,-.02),(-.10,.12),(-.20,.30)]); [bar(q,'oak',(sg*(in_(-.02,z,.02)-.062),-.02,z),(sg*(in_(.10,z,.02)-.062),.10,z),.022,5) or bar(q,'oak',(sg*(in_(.10,z,.02)-.062),.10,z),(sg*(in_(.33,z,.02)-.062),.33,z),.022,5) for sg in (-1,1)]
     for sg in (-1,1):                                                                                     # oars shipped: they lie on the three seats, blades over the stern boards
         p=np.array([sg*.17,.302,1.30]); e=np.array([sg*.20,.302,-1.30]); bar(q,'oak',p,e,.026,8,tint=(1.,.95,.84)); P,F,_=box((sg*.165,.302,1.52),(.15,.024,.50),.010); q.add('oak',P,F,crease=30,tint=(1.,.95,.84)); bar(q,'oak',e,e+[0,0,-.16],.019,7,tint=(.7,.6,.5)); w=side(.35,-.35); bar(q,'iron',(sg*w,.38,-.35),(sg*w,.47,-.35),.014,6); P,F,U=sweep([(sg*w,.47+.055+math.sin(a_)*.055,-.35+math.cos(a_)*.055) for a_ in np.linspace(-.5*math.pi+.5,2.5*math.pi-.5-math.pi,9)],ring(.012,5)); q.add('iron',P,F,U)
     P,F,U=sweep([(math.cos(a_)*.05,.50+math.sin(a_)*.05,-2.20) for a_ in np.linspace(0,TAU,13)[:-1]],ring(.011,5),closed=True); q.add('iron',P,F,U); bar(q,'iron',(0,.40,-2.20),(0,.455,-2.20),.013,5)

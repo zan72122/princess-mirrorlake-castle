@@ -11,6 +11,44 @@
    "range": 69.0,
    "dark_share": 3.89,
    "lap_rel": 17.71
+  },
+  "sky_left": {
+   "L": 33.08,
+   "a": 14.67,
+   "b": -30.76,
+   "std": 1.97,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 78.59,
+   "range": 6.0,
+   "dark_share": 0.0,
+   "lap_rel": 0.54
+  },
+  "castle_wall": {
+   "L": 11.03,
+   "a": 10.33,
+   "b": -14.61,
+   "std": 6.33,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 30.37,
+   "range": 22.0,
+   "dark_share": 0.0,
+   "lap_rel": 152.56,
+   "dL": -22.05
+  },
+  "castle_roof": {
+   "L": 10.71,
+   "a": 11.51,
+   "b": -20.22,
+   "std": 6.65,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 28.89,
+   "range": 25.0,
+   "dark_share": 0.43,
+   "lap_rel": 269.05,
+   "dL": -22.37
   }
  },
  "c_hem_fast": {
@@ -107,6 +145,47 @@
    "range": 197.0,
    "dark_share": 25.27,
    "lap_rel": 13.74
+  }
+ },
+ "c_hill": {
+  "meadow": {
+   "L": 37.32,
+   "a": 8.77,
+   "b": 19.8,
+   "std": 26.74,
+   "specks_bright": 5.72,
+   "specks_dark": 2.08,
+   "mean": 88.45,
+   "range": 89.0,
+   "dark_share": 0.26,
+   "lap_rel": 22.25
+  }
+ },
+ "c_wet": {
+  "dry": {
+   "L": 30.34,
+   "a": 9.09,
+   "b": 8.64,
+   "std": 13.32,
+   "specks_bright": 0.0,
+   "specks_dark": 0.0,
+   "mean": 72.71,
+   "range": 60.0,
+   "dark_share": 0.0,
+   "lap_rel": 13.96
+  },
+  "wet": {
+   "L": 20.53,
+   "a": 5.81,
+   "b": 1.81,
+   "std": 8.64,
+   "specks_bright": 19.57,
+   "specks_dark": 0.0,
+   "mean": 50.47,
+   "range": 27.0,
+   "dark_share": 0.0,
+   "lap_rel": 17.25,
+   "dL": -9.81
   }
  }
 }
