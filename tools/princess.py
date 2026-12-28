@@ -233,7 +233,7 @@ def torso_r(th,y):
 PROF=([0,.05,.13,.26,.45,.70,.90,1.],[.103,.146,.192,.246,.315,.396,.462,.500])
 def bodice_xz(th,y,gap=.0046):
     """the bodice: its own cut, eased out wherever the body under it is fuller"""
-    X,Z=torso_r(th,y); X=X*1.045+np.sign(X)*.002; Z=(Z+.018)*1.05-.018; X,Z,Y_=np.broadcast_arrays(X,Z,np.asarray(y,float)); r=np.hypot(X,Z+.018); u=np.stack([X/r,0*r,(Z+.018)/r],-1); c=np.stack([0*r,Y_,0*r-.018],-1); t=np.full(r.shape,.26)
+    X,Z=torso_r(th,y); X=X*1.045+.002*np.clip(X/.012,-1,1); Z=(Z+.018)*1.05-.018; X,Z,Y_=np.broadcast_arrays(X,Z,np.asarray(y,float)); r=np.hypot(X,Z+.018); u=np.stack([X/r,0*r,(Z+.018)/r],-1); c=np.stack([0*r,Y_,0*r-.018],-1); t=np.full(r.shape,.26)
     for _ in range(40): t=np.maximum(t-body((c+u*t[...,None]).reshape(-1,3)).reshape(r.shape)*.9,.03)
     n=np.clip(t+gap-r,0,.022); return X,Z,u,n
 def bodice(th,y,gap=.0046):
